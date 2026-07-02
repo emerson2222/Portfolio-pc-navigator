@@ -253,3 +253,5 @@ MIT — free to use for personal and commercial projects.
 ---
 
 Built with ❤️ using Next.js + Supabase
+#   P o r t f o l i o - p c - n a v i g a t o r  
+ 
