@@ -9,15 +9,17 @@ import { formatCurrency } from '@/lib/utils'
 
 const ICON_MAP: Record<string, any> = { globe: Globe, 'pen-tool': PenTool, smartphone: Smartphone, camera: Camera, monitor: Monitor, network: Network, star: Star }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const service = await getServiceBySlug(params.slug)
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const service = await getServiceBySlug(slug)
   if (!service) return { title: 'Not Found' }
   return { title: service.seo_title || service.title, description: service.seo_description || service.short_description || undefined }
 }
 
-export default async function ServicePage({ params }: { params: { slug: string } }) {
+export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
   const [service, allServices] = await Promise.all([
-    getServiceBySlug(params.slug),
+    getServiceBySlug(slug),
     getServices({ featured: true, limit: 6 }),
   ])
 

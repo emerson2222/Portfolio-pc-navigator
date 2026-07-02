@@ -8,8 +8,9 @@ import { formatDate } from '@/lib/utils'
 import { Calendar, MapPin, User, Globe, Github, ArrowLeft, Tag } from 'lucide-react'
 import ProjectGallery from '@/components/public/ProjectGallery'
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const project = await getProjectBySlug(params.slug)
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const project = await getProjectBySlug(slug)
   if (!project) return { title: 'Not Found' }
   return {
     title: project.seo_title || project.title,
@@ -17,8 +18,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   }
 }
 
-export default async function ProjectPage({ params }: { params: { slug: string } }) {
-  const project = await getProjectBySlug(params.slug)
+export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const project = await getProjectBySlug(slug)
   if (!project) notFound()
 
   const related = await getRelatedProjects(project.id, project.category_id, 3)
