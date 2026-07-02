@@ -5,8 +5,9 @@ import GalleryAdmin from '@/components/dashboard/GalleryAdmin'
 
 export const metadata = { title: 'Gallery - Admin' }
 
-export default async function GalleryAdminPage({ searchParams }: { searchParams: { page?: string; album?: string } }) {
-  const page = Number(searchParams.page) || 1
+export default async function GalleryAdminPage({ searchParams }: { searchParams: Promise<{ page?: string; album?: string }> }) {
+  const params = await searchParams
+  const page = Number(params.page) || 1
   const [{ data: images, count }, albums] = await Promise.all([
     getGalleryImages({ page, limit: 30 }),
     getGalleryAlbums(),

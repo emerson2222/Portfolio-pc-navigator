@@ -8,9 +8,10 @@ export const metadata: Metadata = {
   description: 'View my completed projects across web development, CCTV, networking, and design.',
 }
 
-export default async function PortfolioPage({ searchParams }: { searchParams: { category?: string; page?: string } }) {
-  const page = Number(searchParams.page) || 1
-  const category = searchParams.category
+export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ category?: string; page?: string }> }) {
+  const params = await searchParams
+  const page = Number(params.page) || 1
+  const category = params.category
 
   const [{ data: projects, count }, categories] = await Promise.all([
     getProjects({ status: 'published', category, page, limit: 12 }),

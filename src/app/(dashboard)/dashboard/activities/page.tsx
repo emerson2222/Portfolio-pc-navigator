@@ -5,8 +5,9 @@ import ActivitiesAdmin from '@/components/dashboard/ActivitiesAdmin'
 
 export const metadata = { title: 'Activities - Admin' }
 
-export default async function ActivitiesAdminPage({ searchParams }: { searchParams: { page?: string } }) {
-  const page = Number(searchParams.page) || 1
+export default async function ActivitiesAdminPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const params = await searchParams
+  const page = Number(params.page) || 1
   const [{ data: activities, count }, categories] = await Promise.all([
     getActivities({ page, limit: 12 }),
     getCategories('activity'),

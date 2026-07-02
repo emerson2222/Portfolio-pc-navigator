@@ -3,9 +3,10 @@ import { formatDate } from '@/lib/utils'
 
 export const metadata = { title: 'Visitors - Admin' }
 
-export default async function VisitorsPage({ searchParams }: { searchParams: { page?: string } }) {
+export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const supabase = await createClient()
-  const page = Number(searchParams.page) || 1
+  const params = await searchParams
+  const page = Number(params.page) || 1
   const limit = 50
   const from = (page - 1) * limit
 

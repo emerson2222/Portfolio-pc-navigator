@@ -7,8 +7,9 @@ import { Clock, ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = { title: 'Blog', description: 'Tips, insights and updates on technology, web development and more.' }
 
-export default async function BlogPage({ searchParams }: { searchParams: { page?: string } }) {
-  const page = Number(searchParams.page) || 1
+export default async function BlogPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const params = await searchParams
+  const page = Number(params.page) || 1
   const { data: posts, count } = await getBlogPosts({ page })
 
   return (

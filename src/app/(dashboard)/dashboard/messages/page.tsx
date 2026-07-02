@@ -3,9 +3,10 @@ import MessagesContent from '@/components/dashboard/MessagesContent'
 
 export const metadata = { title: 'Messages - Admin' }
 
-export default async function MessagesPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
-  const status = searchParams.status
-  const page = Number(searchParams.page) || 1
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const params = await searchParams
+  const status = params.status
+  const page = Number(params.page) || 1
   const { data: messages, count } = await getMessages({ status, page })
 
   return (
