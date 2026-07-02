@@ -169,16 +169,16 @@ export default function AnalyticsContent({ projects, services, messages, visitor
           <h3 className="font-semibold text-gray-900 mb-4">Top Countries</h3>
           {topCountries.length > 0 ? (
             <div className="space-y-3">
-              {topCountries.map(([country, count], i) => {
-                const max = topCountries[0][1]
+              {topCountries.map(({ name, value }) => {
+                const max = topCountries[0].value
                 return (
-                  <div key={country}>
+                  <div key={name}>
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-gray-700 font-medium">{country}</span>
-                      <span className="text-gray-500">{count}</span>
+                      <span className="text-gray-700 font-medium">{name}</span>
+                      <span className="text-gray-500">{value}</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500" style={{ width: `${(count / max) * 100}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500" style={{ width: `${(value / max) * 100}%` }} />
                     </div>
                   </div>
                 )
