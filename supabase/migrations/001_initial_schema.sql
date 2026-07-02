@@ -751,11 +751,20 @@ VALUES
 
 -- Storage policies
 CREATE POLICY "Public read media" ON storage.objects FOR SELECT USING (bucket_id = 'media');
-CREATE POLICY "Auth upload media" ON storage.objects FOR INSERT USING (bucket_id = 'media' AND auth.role() = 'authenticated');
+CREATE POLICY "Auth upload media" ON storage.objects
+FOR INSERT
+WITH CHECK (
+  bucket_id = 'media'
+  AND auth.role() = 'authenticated'
+);
 CREATE POLICY "Auth delete media" ON storage.objects FOR DELETE USING (bucket_id = 'media' AND auth.role() = 'authenticated');
 CREATE POLICY "Public read avatars" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
-CREATE POLICY "Auth upload avatars" ON storage.objects FOR INSERT USING (bucket_id = 'avatars' AND auth.role() = 'authenticated');
-
+CREATE POLICY "Auth upload avatars" ON storage.objects
+FOR INSERT
+WITH CHECK (
+  bucket_id = 'avatars'
+  AND auth.role() = 'authenticated'
+);
 -- ============================================
 -- FUNCTIONS
 -- ============================================
