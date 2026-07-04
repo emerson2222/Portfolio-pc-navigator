@@ -131,12 +131,12 @@ export default function ContactContent({ settings, socialLinks, faqs }: ContactC
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Your Name *</label>
-                  <input {...register('name')} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" placeholder="John Doe" />
+                  <input {...register('name')} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" placeholder="Emerson" />
                   {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message as string}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Email Address *</label>
-                  <input {...register('email')} type="email" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" placeholder="john@example.com" />
+                  <input {...register('email')} type="email" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" placeholder="eme@gmail.com" />
                   {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message as string}</p>}
                 </div>
               </div>
