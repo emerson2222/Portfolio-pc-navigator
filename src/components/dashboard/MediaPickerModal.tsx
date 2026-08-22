@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { X, Upload, Search, Image as ImageIcon } from 'lucide-react'
+import { X, Upload, Search, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { getMediaFiles, uploadFile } from '@/lib/actions/media'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'sonner'
@@ -59,10 +59,10 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[80vh] flex flex-col shadow-2xl">
+      <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl">
         <div className="flex items-center justify-between p-5 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">Media Library</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+          <button type="button" onClick={onClose} aria-label="Close media library" className="min-h-10 min-w-10 p-2 hover:bg-gray-100 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -70,16 +70,18 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
         <div className="flex gap-2 px-5 pt-4">
           {['library', 'upload'].map(t => (
             <button
+              type="button"
               key={t}
               onClick={() => setTab(t as any)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${tab === t ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50'}`}
+              aria-pressed={tab === t}
+              className={`min-h-10 px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${tab === t ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50'}`}
             >
               {t}
             </button>
           ))}
         </div>
 
-        <div className="flex-1 overflow-hidden flex flex-col p-5">
+        <div className="flex-1 overflow-hidden flex flex-col p-4 sm:p-5">
           {tab === 'library' ? (
             <>
               <div className="relative mb-4">
@@ -93,7 +95,7 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
               </div>
               <div className="flex-1 overflow-y-auto">
                 {loading ? (
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     {Array.from({ length: 8 }).map((_, i) => (
                       <div key={i} className="aspect-square bg-gray-100 rounded-xl animate-pulse" />
                     ))}
@@ -104,12 +106,14 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
                     <p className="text-sm">No images found</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     {files.map(file => (
                       <button
+                        type="button"
                         key={file.id}
                         onClick={() => { onSelect(file.file_url); onClose() }}
-                        className="group relative aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-blue-500 transition-all focus:outline-none"
+                        aria-label={`Select ${file.name}`}
+                        className="group relative aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-blue-500 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30"
                       >
                         <img src={file.file_url} alt={file.name} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -129,7 +133,7 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
               <input {...getInputProps()} />
               <Upload className={`w-10 h-10 mb-3 ${isDragActive ? 'text-blue-500' : 'text-gray-400'}`} />
               <p className="text-sm font-medium text-gray-700 mb-1">
-                {uploading ? 'Uploading...' : isDragActive ? 'Drop to upload' : 'Drop an image or click to browse'}
+                {uploading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Uploading...</span> : isDragActive ? 'Drop to upload' : 'Drop an image or click to browse'}
               </p>
               <p className="text-xs text-gray-400">PNG, JPG, WEBP up to 50MB</p>
             </div>

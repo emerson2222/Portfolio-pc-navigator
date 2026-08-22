@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { Plus, Save, Trash2, Upload, X } from 'lucide-react'
+import { Plus, Save, Trash2, Upload, X, Loader2 } from 'lucide-react'
 import { createService, updateService } from '@/lib/actions/services'
 import { slugify } from '@/lib/utils'
 import type { Category, Service } from '@/types'
@@ -127,14 +127,14 @@ export default function ServiceForm({ service, categories }: ServiceFormProps) {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Features</label>
               <div className="flex gap-2">
                 <input value={featureInput} onChange={event => setFeatureInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addFeature() } }} className={inputClass} placeholder="Add a service feature" />
-                <button type="button" onClick={addFeature} className="px-4 rounded-xl bg-blue-50 text-blue-600"><Plus className="w-4 h-4" /></button>
+                <button type="button" onClick={addFeature} aria-label="Add service feature" className="min-h-11 min-w-11 rounded-xl bg-blue-50 text-blue-600"><Plus className="w-4 h-4" /></button>
               </div>
               <div className="space-y-2 mt-3">
                 {features.map((feature, index) => (
                   <div key={`${feature}-${index}`} className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2 text-sm text-gray-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
                     <span className="flex-1">{feature}</span>
-                    <button type="button" onClick={() => setFeatures(current => current.filter((_, itemIndex) => itemIndex !== index))} className="text-gray-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setFeatures(current => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remove ${feature}`} className="min-h-9 min-w-9 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 ))}
               </div>
@@ -146,16 +146,16 @@ export default function ServiceForm({ service, categories }: ServiceFormProps) {
               <h2 className="font-semibold text-gray-900">Service gallery</h2>
               <span className="text-xs text-gray-400">{galleryUrls.length} images</span>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input value={galleryInput} onChange={event => setGalleryInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addGalleryImage() } }} className={inputClass} placeholder="Paste an image URL" />
-              <button type="button" onClick={addGalleryImage} className="px-4 rounded-xl bg-blue-50 text-blue-600"><Plus className="w-4 h-4" /></button>
+              <button type="button" onClick={addGalleryImage} aria-label="Add service gallery image" className="min-h-11 min-w-11 rounded-xl bg-blue-50 text-blue-600"><Plus className="w-4 h-4" /></button>
             </div>
             {galleryUrls.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {galleryUrls.map((url, index) => (
                   <div key={`${url}-${index}`} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100 group">
                     <img src={url} alt="" className="w-full h-full object-cover" />
-                    <button type="button" onClick={() => setGalleryUrls(current => current.filter((_, itemIndex) => itemIndex !== index))} className="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setGalleryUrls(current => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remove gallery image ${index + 1}`} className="absolute top-2 right-2 min-h-9 min-w-9 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
                   </div>
                 ))}
               </div>
@@ -172,7 +172,7 @@ export default function ServiceForm({ service, categories }: ServiceFormProps) {
           <section className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">
             <h2 className="font-semibold text-gray-900 border-b border-gray-100 pb-3">Pricing and category</h2>
             <div><label className="block text-xs text-gray-500 mb-1">Category</label><select {...register('category_id')} className={`${inputClass} bg-white`}><option value="">No category</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
-            <div className="grid grid-cols-2 gap-3"><div><label className="block text-xs text-gray-500 mb-1">Price</label><input type="number" step="0.01" {...register('price')} className={inputClass} placeholder="0" /></div><div><label className="block text-xs text-gray-500 mb-1">Currency</label><select {...register('currency')} className={`${inputClass} bg-white`}><option>USD</option><option>RWF</option><option>EUR</option><option>GBP</option></select></div></div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div><label className="block text-xs text-gray-500 mb-1">Price</label><input type="number" step="0.01" {...register('price')} className={inputClass} placeholder="0" /></div><div><label className="block text-xs text-gray-500 mb-1">Currency</label><select {...register('currency')} className={`${inputClass} bg-white`}><option>USD</option><option>RWF</option><option>EUR</option><option>GBP</option></select></div></div>
             <div><label className="block text-xs text-gray-500 mb-1">Duration</label><input {...register('duration')} className={inputClass} placeholder="2–4 weeks" /></div>
           </section>
           <section className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">
@@ -184,7 +184,7 @@ export default function ServiceForm({ service, categories }: ServiceFormProps) {
           </section>
         </div>
       </div>
-      <div className="flex gap-3"><button disabled={loading} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold disabled:opacity-60"><Save className="w-4 h-4" />{loading ? 'Saving...' : service ? 'Update Service' : 'Create Service'}</button><button type="button" onClick={() => router.push('/dashboard/services')} className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600">Cancel</button></div>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row"><button disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold active:scale-[0.98] transition-all disabled:opacity-60">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{loading ? 'Saving service...' : service ? 'Update Service' : 'Create Service'}</button><button type="button" onClick={() => router.push('/dashboard/services')} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600">Cancel</button></div>
     </form>
   )
 }

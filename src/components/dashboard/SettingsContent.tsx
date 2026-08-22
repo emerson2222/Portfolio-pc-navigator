@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Save, Globe, Palette, User, MessageSquare, BarChart2 } from 'lucide-react'
+import { Save, Globe, Palette, User, MessageSquare, BarChart2, Loader2 } from 'lucide-react'
 import { updateSettings } from '@/lib/actions/settings'
 
 interface SettingsContentProps { settings: Record<string, any> }
@@ -82,7 +82,7 @@ export default function SettingsContent({ settings }: SettingsContentProps) {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+              className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 tab === t.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -132,7 +132,7 @@ export default function SettingsContent({ settings }: SettingsContentProps) {
         {tab === 'branding' && (
           <>
             <h3 className="font-semibold text-gray-900 border-b border-gray-100 pb-3">Branding</h3>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">Primary Color</label>
                 <div className="flex gap-2">
@@ -163,10 +163,10 @@ export default function SettingsContent({ settings }: SettingsContentProps) {
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg transition-all disabled:opacity-60"
+        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-60"
       >
-        <Save className="w-4 h-4" />
-        {saving ? 'Saving...' : 'Save Settings'}
+        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+        {saving ? 'Saving settings...' : 'Save Settings'}
       </button>
     </form>
   )

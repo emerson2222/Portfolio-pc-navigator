@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
@@ -31,13 +31,14 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
   const [deleting, setDeleting] = useState<string | null>(null)
   const [toggling, setToggling] = useState<string | null>(null)
   const [search, setSearch] = useState(searchParams.get('search') || '')
+  const [isFiltering, startFilterTransition] = useTransition()
 
   function applyFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
     if (value) params.set(key, value)
     else params.delete(key)
     params.delete('page')
-    router.push(`/dashboard/portfolio?${params.toString()}`)
+    startFilterTransition(() => router.push(`/dashboard/portfolio?${params.toString()}`))
   }
 
   async function handleDelete(id: string) {
@@ -70,21 +71,22 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
   return (
     <>
       {/* Filters bar */}
-      <div className="flex flex-col sm:flex-row gap-3 p-4 border-b border-gray-100">
+      <div className="relative flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row" aria-busy={isFiltering}>
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') applyFilter('search', search.trim()) }} placeholder="Search projects, then press Enter..." className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300" />
+          <input value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') applyFilter('search', search.trim()) }} disabled={isFiltering} placeholder="Search projects, then press Enter..." className="w-full min-h-11 pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 disabled:bg-gray-50" />
         </div>
-        <select value={searchParams.get('status') || ''} onChange={event => applyFilter('status', event.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300">
+        <select value={searchParams.get('status') || ''} onChange={event => applyFilter('status', event.target.value)} disabled={isFiltering} className="min-h-11 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300 disabled:bg-gray-50">
           <option value="">All Status</option>
           <option value="published">Published</option>
           <option value="draft">Draft</option>
           <option value="archived">Archived</option>
         </select>
-        <select value={searchParams.get('category') || ''} onChange={event => applyFilter('category', event.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300">
+        <select value={searchParams.get('category') || ''} onChange={event => applyFilter('category', event.target.value)} disabled={isFiltering} className="min-h-11 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300 disabled:bg-gray-50">
           <option value="">All Categories</option>
           {categories.map(c => <option key={c.id} value={c.slug}>{c.name}</option>)}
         </select>
+        {isFiltering && <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-xl bg-white/75 text-sm font-medium text-blue-700 backdrop-blur-sm"><Loader2 className="h-4 w-4 animate-spin" /> Applying filters…</div>}
       </div>
 
       <div className="overflow-x-auto">
@@ -107,7 +109,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                   <div className="flex flex-col items-center gap-2">
                     <span className="text-4xl">📁</span>
                     <p className="font-medium">No projects yet</p>
-                    <Link href="/dashboard/portfolio/new" className="text-blue-600 text-sm hover:underline">Add your first project</Link>
+                    <RouteLoadingLink href="/dashboard/portfolio/new" ariaLabel="Add your first project" className="text-blue-600 text-sm hover:underline">Add your first project</RouteLoadingLink>
                   </div>
                 </td>
               </tr>
@@ -152,6 +154,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                 <td className="px-4 py-3.5">
                   <div className="relative">
                     <button
+                      type="button"
                       onClick={() => setOpenMenu(openMenu === project.id ? null : project.id)}
                       aria-label={`Actions for ${project.title}`}
                       aria-expanded={openMenu === project.id}
@@ -179,7 +182,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                         <button
                           onClick={() => handleDelete(project.id)}
                           disabled={deleting === project.id}
-                          className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                          className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60"
                         >
                           {deleting === project.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                           {deleting === project.id ? 'Deleting...' : 'Delete'}
@@ -196,14 +199,14 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
 
       {/* Pagination */}
       {total > 15 && (
-        <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100 text-sm text-gray-500">
+        <div className="flex flex-col gap-3 px-5 py-4 border-t border-gray-100 text-sm text-gray-500 sm:flex-row sm:items-center sm:justify-between">
           <p>Showing {((page - 1) * 15) + 1}–{Math.min(page * 15, total)} of {total}</p>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link href={`?page=${page - 1}`} className="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Previous</Link>
+              <RouteLoadingLink href={`?page=${page - 1}`} ariaLabel="Go to previous portfolio page" className="min-h-11 flex items-center px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Previous</RouteLoadingLink>
             )}
             {page * 15 < total && (
-              <Link href={`?page=${page + 1}`} className="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Next</Link>
+              <RouteLoadingLink href={`?page=${page + 1}`} ariaLabel="Go to next portfolio page" className="min-h-11 flex items-center px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Next</RouteLoadingLink>
             )}
           </div>
         </div>

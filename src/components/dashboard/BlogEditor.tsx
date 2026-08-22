@@ -9,7 +9,7 @@ import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import { toast } from 'sonner'
-import { Save, Bold, Italic, List, ListOrdered, Heading2, Heading3, Quote, Code, Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
+import { Save, Bold, Italic, List, ListOrdered, Heading2, Heading3, Quote, Code, Link as LinkIcon, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { createBlogPost, updateBlogPost } from '@/lib/actions/index'
 import { slugify, readingTime } from '@/lib/utils'
 import type { BlogCategory } from '@/types'
@@ -28,7 +28,7 @@ export default function BlogEditor({ categories, post }: BlogEditorProps) {
       Placeholder.configure({ placeholder: 'Start writing your post...' }),
     ],
     content: post?.content ?? '',
-    editorProps: { attributes: { class: 'tiptap prose prose-lg max-w-none min-h-[400px] p-5 focus:outline-none' } },
+    editorProps: { attributes: { class: 'tiptap prose prose-lg max-w-none min-h-[320px] sm:min-h-[400px] p-3 sm:p-5 focus:outline-none' } },
   })
 
   const { register, handleSubmit, setValue, watch } = useForm({
@@ -97,7 +97,7 @@ export default function BlogEditor({ categories, post }: BlogEditorProps) {
           {/* Editor */}
           <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-1 px-3 py-2.5 border-b border-gray-100">
+            <div className="flex flex-nowrap items-center gap-1 overflow-x-auto px-3 py-2.5 border-b border-gray-100">
               <ToolbarButton onClick={() => editor?.chain().focus().toggleBold().run()} active={editor?.isActive('bold')} title="Bold">
                 <Bold className="w-4 h-4" />
               </ToolbarButton>
@@ -210,12 +210,12 @@ export default function BlogEditor({ categories, post }: BlogEditorProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg transition-all disabled:opacity-60">
-          <Save className="w-4 h-4" />
-          {saving ? 'Saving...' : post ? 'Update Post' : 'Save Post'}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+        <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-60">
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {saving ? 'Saving post...' : post ? 'Update Post' : 'Save Post'}
         </button>
-        <button type="button" onClick={() => router.push('/dashboard/blog')} className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">
+        <button type="button" onClick={() => router.push('/dashboard/blog')} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">
           Cancel
         </button>
       </div>

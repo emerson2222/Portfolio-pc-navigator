@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import Image from 'next/image'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -38,7 +39,7 @@ export default function DashboardContent({ stats, messages, projects, services }
   return (
     <div className="space-y-6 max-w-[1400px]">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-gray-900">Portfolio overview</h1>
           <p className="text-gray-500 text-sm mt-1">A live view of your content, messages, and visitor activity.</p>
@@ -70,7 +71,7 @@ export default function DashboardContent({ stats, messages, projects, services }
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Visitors chart */}
         <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="font-semibold text-gray-900">Visitors Overview</h3>
             <select className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 bg-white">
               <option>Last 7 Days</option>
@@ -126,7 +127,7 @@ export default function DashboardContent({ stats, messages, projects, services }
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between p-5 border-b border-gray-100">
             <h3 className="font-semibold text-gray-900">Latest Projects</h3>
-            <Link href="/dashboard/portfolio" className="text-sm text-blue-600 hover:underline font-medium">View All</Link>
+            <RouteLoadingLink href="/dashboard/portfolio" ariaLabel="View all portfolio projects" className="text-sm text-blue-600 hover:underline font-medium">View All</RouteLoadingLink>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -175,7 +176,7 @@ export default function DashboardContent({ stats, messages, projects, services }
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between p-5 border-b border-gray-100">
             <h3 className="font-semibold text-gray-900">Top Services</h3>
-            <Link href="/dashboard/services" className="text-sm text-blue-600 hover:underline font-medium">View All</Link>
+            <RouteLoadingLink href="/dashboard/services" ariaLabel="View all services" className="text-sm text-blue-600 hover:underline font-medium">View All</RouteLoadingLink>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -221,14 +222,15 @@ export default function DashboardContent({ stats, messages, projects, services }
             { label: 'Upload Media', href: '/dashboard/media', emoji: '🖼️' },
             { label: 'View Messages', href: '/dashboard/messages', emoji: '💬' },
           ].map((action) => (
-            <Link
+            <RouteLoadingLink
               key={action.href}
               href={action.href}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-gray-50 hover:bg-blue-50 hover:border-blue-200 border border-gray-100 transition-all text-center group"
+              ariaLabel={action.label}
+              className="flex min-h-24 flex-col items-center justify-center gap-2 p-4 rounded-xl bg-gray-50 hover:bg-blue-50 hover:border-blue-200 border border-gray-100 transition-all text-center group"
             >
               <span className="text-2xl">{action.emoji}</span>
               <span className="text-xs font-medium text-gray-700 group-hover:text-blue-700">{action.label}</span>
-            </Link>
+            </RouteLoadingLink>
           ))}
         </div>
       </div>

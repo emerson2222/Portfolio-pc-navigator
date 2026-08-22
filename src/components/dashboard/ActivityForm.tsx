@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Save, Upload, X, Plus } from 'lucide-react'
+import { Save, Upload, X, Plus, Loader2 } from 'lucide-react'
 import { createActivity, updateActivity, getCategories } from '@/lib/actions/index'
 import { slugify } from '@/lib/utils'
 import type { Activity, Category } from '@/types'
@@ -65,7 +65,8 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-3xl">
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+              <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 space-y-5">
+
         <h3 className="font-semibold text-gray-900 border-b border-gray-100 pb-3">Activity Details</h3>
 
         <div>
@@ -78,7 +79,7 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
           <textarea {...register('description')} rows={4} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 resize-none" placeholder="Describe what you did..." />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Category</label>
             <select {...register('category_id')} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-300 bg-white">
@@ -92,7 +93,7 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Location</label>
             <input {...register('location')} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-300" placeholder="e.g. Kigali, Rwanda" />
@@ -118,22 +119,23 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
       </div>
 
       {/* Images */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 space-y-4">
         <h3 className="font-semibold text-gray-900 border-b border-gray-100 pb-3">Images</h3>
         <div className="flex gap-2">
           <input value={imageInput} onChange={e => setImageInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addImage())}
             className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-300" placeholder="Paste image URL..." />
-          <button type="button" onClick={addImage} className="px-4 py-2.5 bg-blue-50 text-blue-600 rounded-xl text-sm font-medium hover:bg-blue-100 transition-colors">
+          <button type="button" onClick={addImage} aria-label="Add activity image" className="min-h-11 min-w-11 px-4 py-2.5 bg-blue-50 text-blue-600 rounded-xl text-sm font-medium hover:bg-blue-100 transition-colors">
             <Plus className="w-4 h-4" />
           </button>
         </div>
         {imageUrls.length > 0 && (
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {imageUrls.map((url, i) => (
               <div key={i} className="relative group rounded-xl overflow-hidden aspect-square bg-gray-100">
                 <img src={url} alt="" className="w-full h-full object-cover" />
                 <button type="button" onClick={() => setImageUrls(imageUrls.filter((_, idx) => idx !== i))}
-                  className="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  aria-label={`Remove activity image ${i + 1}`}
+                  className="absolute top-1 right-1 min-h-9 min-w-9 bg-red-500 text-white rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <X className="w-3 h-3" />
                 </button>
               </div>
@@ -143,12 +145,12 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
       </div>
 
       {/* Tags */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 space-y-4">
         <h3 className="font-semibold text-gray-900 border-b border-gray-100 pb-3">Tags</h3>
         <div className="flex gap-2">
           <input value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTag())}
             className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-300" placeholder="Add a tag..." />
-          <button type="button" onClick={addTag} className="px-4 py-2.5 bg-blue-50 text-blue-600 rounded-xl text-sm font-medium hover:bg-blue-100 transition-colors">
+          <button type="button" onClick={addTag} aria-label="Add activity tag" className="min-h-11 min-w-11 px-4 py-2.5 bg-blue-50 text-blue-600 rounded-xl text-sm font-medium hover:bg-blue-100 transition-colors">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -156,18 +158,18 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
           {tags.map(tag => (
             <span key={tag} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm">
               #{tag}
-              <button type="button" onClick={() => setTags(tags.filter(t => t !== tag))}><X className="w-3 h-3 hover:text-red-500" /></button>
+              <button type="button" onClick={() => setTags(tags.filter(t => t !== tag))} aria-label={`Remove ${tag}`} className="min-h-7 min-w-7"><X className="w-3 h-3 hover:text-red-500" /></button>
             </span>
           ))}
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg transition-all disabled:opacity-60">
-          <Save className="w-4 h-4" />
-          {loading ? 'Saving...' : activity ? 'Update Activity' : 'Post Activity'}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+        <button type="submit" disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-60">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {loading ? 'Saving activity...' : activity ? 'Update Activity' : 'Post Activity'}
         </button>
-        <button type="button" onClick={() => router.push('/dashboard/activities')} className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">Cancel</button>
+        <button type="button" onClick={() => router.push('/dashboard/activities')} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">Cancel</button>
       </div>
     </form>
   )

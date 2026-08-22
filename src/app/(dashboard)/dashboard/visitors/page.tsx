@@ -27,7 +27,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
 
       <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
                 {['Page', 'Country', 'Device', 'Browser', 'OS', 'Date'].map(h => (
@@ -58,11 +58,11 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           </table>
         </div>
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100 text-sm text-gray-500">
+          <div className="flex flex-col gap-3 px-5 py-4 border-t border-gray-100 text-sm text-gray-500 sm:flex-row sm:items-center sm:justify-between">
             <p>Page {page} of {totalPages}</p>
             <div className="flex gap-2">
-              {page > 1 && <a href={`?page=${page - 1}`} className="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50">Previous</a>}
-              {page < totalPages && <a href={`?page=${page + 1}`} className="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50">Next</a>}
+              {page > 1 && <a href={`?page=${page - 1}`} className="min-h-11 inline-flex items-center px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50">Previous</a>}
+              {page < totalPages && <a href={`?page=${page + 1}`} className="min-h-11 inline-flex items-center px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50">Next</a>}
             </div>
           </div>
         )}

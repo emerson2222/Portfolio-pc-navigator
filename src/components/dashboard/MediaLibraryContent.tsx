@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { Upload, Trash2, Copy, Check, Search, Image as ImageIcon, FileText, Video, X } from 'lucide-react'
+import { Upload, Trash2, Copy, Check, Search, Image as ImageIcon, FileText, Video, X, Loader2 } from 'lucide-react'
 import { uploadFile, deleteFile } from '@/lib/actions/media'
 import { toast } from 'sonner'
 import { getFileSize, formatDate } from '@/lib/utils'
@@ -17,6 +17,7 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
   const [copied, setCopied] = useState<string | null>(null)
   const [selected, setSelected] = useState<MediaFile | null>(null)
   const [search, setSearch] = useState('')
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   const filtered = files.filter(f => f.name.toLowerCase().includes(search.toLowerCase()))
 
@@ -29,12 +30,14 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
 
   const handleDelete = async (file: MediaFile) => {
     if (!confirm('Delete this file?')) return
+    setDeleting(file.id)
     try {
       await deleteFile(file.id, file.file_url)
       setFiles(f => f.filter(x => x.id !== file.id))
       if (selected?.id === file.id) setSelected(null)
       toast.success('File deleted')
     } catch { toast.error('Failed to delete') }
+    finally { setDeleting(null) }
   }
 
   const onDrop = useCallback(async (accepted: File[]) => {
@@ -81,13 +84,13 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
   const FILE_ICONS: Record<string, any> = { image: ImageIcon, video: Video, application: FileText }
 
   return (
-    <div className="flex gap-5 h-[calc(100vh-200px)]">
+    <div className="flex min-h-[calc(100vh-220px)] flex-col gap-4 lg:flex-row lg:h-[calc(100vh-200px)]">
       {/* Main area */}
-      <div className="flex-1 flex flex-col bg-white rounded-2xl border border-gray-100 overflow-hidden">
+      <div className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white">
         {/* Upload zone */}
         <div
-          {...getRootProps()}
-          className={`mx-4 mt-4 rounded-2xl border-2 border-dashed transition-all cursor-pointer p-6 text-center ${
+          {...getRootProps({ 'aria-label': 'Upload files to media library' })}
+          className={`mx-4 mt-4 rounded-2xl border-2 border-dashed p-5 text-center transition-all cursor-pointer focus-within:outline-none focus-within:ring-4 focus-within:ring-blue-500/20 ${
             isDragActive ? 'border-blue-400 bg-blue-50' : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
           }`}
         >
@@ -124,7 +127,7 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
               <p>No files found</p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
               {filtered.map(file => {
                 const Icon = FILE_ICONS[file.file_type] || FileText
                 const isImage = file.file_type === 'image'
@@ -132,7 +135,9 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
                   <button
                     key={file.id}
                     onClick={() => setSelected(selected?.id === file.id ? null : file)}
-                    className={`group relative aspect-square rounded-xl overflow-hidden border-2 transition-all ${
+                    type="button"
+                    aria-label={`Select ${file.name}`}
+                    className={`group relative aspect-square rounded-xl overflow-hidden border-2 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 ${
                       selected?.id === file.id ? 'border-blue-500 ring-2 ring-blue-200' : 'border-transparent hover:border-gray-200'
                     } bg-gray-100`}
                   >
@@ -157,10 +162,10 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
 
       {/* File detail panel */}
       {selected && (
-        <div className="w-72 bg-white rounded-2xl border border-gray-100 overflow-hidden flex flex-col">
+        <div className="flex max-h-[35rem] w-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white lg:max-h-none lg:w-72">
           <div className="p-4 border-b border-gray-100 flex items-center justify-between">
             <h3 className="font-semibold text-gray-900 text-sm">File Details</h3>
-            <button onClick={() => setSelected(null)} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+            <button type="button" onClick={() => setSelected(null)} aria-label="Close file details" className="min-h-9 min-w-9 rounded-lg p-2 hover:bg-gray-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               <X className="w-4 h-4 text-gray-500" />
             </button>
           </div>
@@ -189,7 +194,7 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
               <p className="text-xs text-gray-400 mb-1.5">URL</p>
               <div className="flex gap-2">
                 <input value={selected.file_url} readOnly className="flex-1 text-xs px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-mono overflow-hidden text-ellipsis" />
-                <button onClick={() => copyUrl(selected.file_url)} className="p-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors">
+                <button type="button" onClick={() => copyUrl(selected.file_url)} aria-label="Copy file URL" className="min-h-10 min-w-10 p-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   {copied === selected.file_url ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
@@ -197,8 +202,8 @@ export default function MediaLibraryContent({ files: initialFiles, total }: Medi
           </div>
 
           <div className="p-4 border-t border-gray-100">
-            <button onClick={() => handleDelete(selected)} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 text-red-600 text-sm font-medium hover:bg-red-100 transition-colors">
-              <Trash2 className="w-4 h-4" /> Delete File
+            <button type="button" onClick={() => handleDelete(selected)} disabled={deleting === selected.id} className="w-full flex min-h-11 items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 text-red-600 text-sm font-medium hover:bg-red-100 transition-colors disabled:opacity-60">
+              {deleting === selected.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {deleting === selected.id ? 'Deleting...' : 'Delete File'}
             </button>
           </div>
         </div>

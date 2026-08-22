@@ -3,90 +3,74 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Menu, Search, Bell, ChevronDown, LogOut, User, Settings, ExternalLink } from 'lucide-react'
+import { Menu, Search, Bell, ChevronDown, LogOut, User, Settings, ExternalLink, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { getInitials } from '@/lib/utils'
 import type { Profile } from '@/types'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 
-interface DashboardHeaderProps { user: Profile | null }
+interface DashboardHeaderProps {
+  user: Profile | null
+  onMenuClick?: () => void
+}
 
-export default function DashboardHeader({ user }: DashboardHeaderProps) {
+export default function DashboardHeader({ user, onMenuClick }: DashboardHeaderProps) {
   const [showDropdown, setShowDropdown] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const router = useRouter()
 
   const handleLogout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    router.push('/auth/login')
+    if (loggingOut) return
+    setLoggingOut(true)
+    try {
+      const supabase = createClient()
+      await supabase.auth.signOut()
+      router.push('/auth/login')
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   return (
-    <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-6 shrink-0">
-      <div className="flex items-center gap-3">
-        <button className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors lg:hidden">
-          <Menu className="w-5 h-5" />
+    <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <button type="button" onClick={onMenuClick} aria-label="Open dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:hidden">
+          <Menu className="h-5 w-5" />
         </button>
         <div className="relative hidden md:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search..."
-            className="pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 w-64 transition-all"
-          />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input type="search" aria-label="Search dashboard" placeholder="Search..." className="w-64 rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm transition-all focus:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
         </div>
+        <p className="truncate text-sm font-semibold text-gray-800 md:hidden">Admin dashboard</p>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Notifications */}
-        <button className="relative p-2 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors">
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
+      <div className="flex items-center gap-1 sm:gap-3">
+        <button type="button" aria-label="Notifications" className="relative rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+          <Bell className="h-5 w-5" />
+          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
         </button>
 
-        {/* View site */}
-        <Link href="/" target="_blank" className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-gray-600 hover:bg-gray-100 transition-colors">
-          <ExternalLink className="w-4 h-4" />
+        <Link href="/" target="_blank" className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex">
+          <ExternalLink className="h-4 w-4" />
           View Site
         </Link>
 
-        {/* User dropdown */}
         <div className="relative">
-          <button
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl hover:bg-gray-100 transition-colors"
-          >
-            {user?.avatar_url ? (
-              <Image src={user.avatar_url} alt={user.full_name || ''} width={32} height={32} className="rounded-full object-cover" />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
-                {getInitials(user?.full_name || user?.email || 'A')}
-              </div>
-            )}
-            <div className="hidden sm:block text-left">
-              <p className="text-sm font-semibold text-gray-900 leading-tight">{user?.full_name || 'Admin'}</p>
-              <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
-            </div>
-            <ChevronDown className="w-4 h-4 text-gray-400" />
+          <button type="button" onClick={() => setShowDropdown(current => !current)} aria-label="Open account menu" aria-expanded={showDropdown} className="flex items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-2.5 sm:pl-2 sm:pr-3">
+            {user?.avatar_url ? <Image src={user.avatar_url} alt={user.full_name || ''} width={32} height={32} className="h-8 w-8 rounded-full object-cover" /> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-xs font-bold text-white">{getInitials(user?.full_name || user?.email || 'A')}</div>}
+            <div className="hidden text-left sm:block"><p className="text-sm font-semibold leading-tight text-gray-900">{user?.full_name || 'Admin'}</p><p className="text-xs capitalize text-gray-500">{user?.role}</p></div>
+            <ChevronDown className="h-4 w-4 text-gray-400" />
           </button>
 
           {showDropdown && (
-            <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-gray-100 shadow-xl py-1 z-50">
-              <Link href="/dashboard/profile" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                <User className="w-4 h-4 text-gray-400" />
-                Profile
-              </Link>
-              <Link href="/dashboard/settings" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                <Settings className="w-4 h-4 text-gray-400" />
-                Settings
-              </Link>
-              <div className="h-px bg-gray-100 my-1" />
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                Sign out
+            <div className="absolute right-0 top-full z-50 mt-2 w-[min(13rem,calc(100vw-2rem))] rounded-2xl border border-gray-100 bg-white py-1 shadow-xl">
+              <RouteLoadingLink href="/dashboard/profile" onClick={() => setShowDropdown(false)} className="flex min-h-11 items-center gap-3 px-4 py-2.5 text-sm text-gray-700 transition-colors hover:bg-gray-50" ariaLabel="Open profile"><User className="h-4 w-4 text-gray-400" />Profile</RouteLoadingLink>
+              <RouteLoadingLink href="/dashboard/settings" onClick={() => setShowDropdown(false)} className="flex min-h-11 items-center gap-3 px-4 py-2.5 text-sm text-gray-700 transition-colors hover:bg-gray-50" ariaLabel="Open settings"><Settings className="h-4 w-4 text-gray-400" />Settings</RouteLoadingLink>
+              <div className="my-1 h-px bg-gray-100" />
+              <button type="button" onClick={handleLogout} disabled={loggingOut} className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60">
+                {loggingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                {loggingOut ? 'Signing out...' : 'Sign out'}
               </button>
             </div>
           )}

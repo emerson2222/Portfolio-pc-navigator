@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Globe, PenTool, Smartphone, Camera, Monitor, Network, Star, Edit, Trash2, Eye, MoreVertical, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Globe, PenTool, Smartphone, Camera, Monitor, Network, Star, Edit, Trash2, Eye, MoreVertical, ToggleLeft, ToggleRight, Loader2 } from 'lucide-react'
 import { deleteService, updateService } from '@/lib/actions/services'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { toast } from 'sonner'
 import type { Service, Category } from '@/types'
 
@@ -14,22 +15,28 @@ interface ServicesListProps { services: Service[]; categories: Category[] }
 export default function ServicesList({ services: initialServices, categories }: ServicesListProps) {
   const [services, setServices] = useState(initialServices)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [toggling, setToggling] = useState<string | null>(null)
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this service?')) return
+    setDeleting(id)
     try {
       await deleteService(id)
       setServices(s => s.filter(sv => sv.id !== id))
       toast.success('Service deleted')
     } catch { toast.error('Failed to delete') }
+    finally { setDeleting(null) }
   }
 
   async function handleTogglePublish(service: Service) {
+    setToggling(service.id)
     try {
       await updateService(service.id, { is_published: !service.is_published })
       setServices(s => s.map(sv => sv.id === service.id ? { ...sv, is_published: !sv.is_published } : sv))
       toast.success(service.is_published ? 'Service unpublished' : 'Service published')
     } catch { toast.error('Failed to update') }
+    finally { setToggling(null) }
   }
 
   return (
@@ -58,7 +65,7 @@ export default function ServicesList({ services: initialServices, categories }: 
                   </div>
                 </div>
                 <div className="relative">
-                  <button onClick={() => setOpenMenu(openMenu === service.id ? null : service.id)} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                  <button type="button" onClick={() => setOpenMenu(openMenu === service.id ? null : service.id)} aria-label={`Actions for ${service.title}`} aria-expanded={openMenu === service.id} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                     <MoreVertical className="w-4 h-4" />
                   </button>
                   {openMenu === service.id && (
@@ -66,16 +73,16 @@ export default function ServicesList({ services: initialServices, categories }: 
                       <Link href={`/services/${service.slug}`} target="_blank" className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                         <Eye className="w-4 h-4 text-gray-400" /> View
                       </Link>
-                      <Link href={`/dashboard/services/${service.id}/edit`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                      <RouteLoadingLink href={`/dashboard/services/${service.id}/edit`} ariaLabel={`Edit ${service.title}`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                         <Edit className="w-4 h-4 text-gray-400" /> Edit
-                      </Link>
-                      <button onClick={() => handleTogglePublish(service)} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        {service.is_published ? <ToggleRight className="w-4 h-4 text-green-500" /> : <ToggleLeft className="w-4 h-4 text-gray-400" />}
-                        {service.is_published ? 'Unpublish' : 'Publish'}
+                      </RouteLoadingLink>
+                      <button type="button" onClick={() => handleTogglePublish(service)} disabled={toggling === service.id} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-60">
+                        {toggling === service.id ? <Loader2 className="h-4 w-4 animate-spin text-gray-400" /> : service.is_published ? <ToggleRight className="w-4 h-4 text-green-500" /> : <ToggleLeft className="w-4 h-4 text-gray-400" />}
+                        {toggling === service.id ? 'Updating...' : service.is_published ? 'Unpublish' : 'Publish'}
                       </button>
                       <div className="h-px bg-gray-100 my-1" />
-                      <button onClick={() => handleDelete(service.id)} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
-                        <Trash2 className="w-4 h-4" /> Delete
+                      <button type="button" onClick={() => handleDelete(service.id)} disabled={deleting === service.id} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60">
+                        {deleting === service.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {deleting === service.id ? 'Deleting...' : 'Delete'}
                       </button>
                     </div>
                   )}

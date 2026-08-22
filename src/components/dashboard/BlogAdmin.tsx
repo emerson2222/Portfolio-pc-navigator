@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Edit, Trash2, Eye, MoreVertical, Clock, Calendar } from 'lucide-react'
+import { Edit, Trash2, Eye, MoreVertical, Clock, Calendar, Loader2 } from 'lucide-react'
 import { deleteBlogPost } from '@/lib/actions/index'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { toast } from 'sonner'
 import { formatDate, timeAgo } from '@/lib/utils'
 import type { BlogPost } from '@/types'
@@ -20,14 +21,17 @@ interface BlogAdminProps { posts: BlogPost[]; total: number; page: number }
 export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdminProps) {
   const [posts, setPosts] = useState(initialPosts)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this post?')) return
+    setDeleting(id)
     try {
       await deleteBlogPost(id)
       setPosts(p => p.filter(x => x.id !== id))
       toast.success('Post deleted')
     } catch { toast.error('Failed to delete') }
+    finally { setDeleting(null) }
   }
 
   return (
@@ -36,12 +40,12 @@ export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdmi
         <div className="text-center py-20 text-gray-400">
           <p className="text-5xl mb-4">✍️</p>
           <p className="font-medium">No posts yet</p>
-          <Link href="/dashboard/blog/new" className="text-blue-600 text-sm hover:underline">Write your first post</Link>
+          <RouteLoadingLink href="/dashboard/blog/new" ariaLabel="Write your first blog post" className="text-blue-600 text-sm hover:underline">Write your first post</RouteLoadingLink>
         </div>
       ) : (
         <div className="divide-y divide-gray-50">
           {posts.map(post => (
-            <div key={post.id} className="flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors">
+            <div key={post.id} className="flex flex-col gap-3 p-4 transition-colors hover:bg-gray-50 sm:flex-row sm:items-center sm:gap-4">
               {/* Thumbnail */}
               <div className="w-16 h-12 rounded-xl overflow-hidden bg-gray-100 shrink-0">
                 {post.cover_image ? (
@@ -76,7 +80,7 @@ export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdmi
                       {post.status}
                     </span>
                     <div className="relative">
-                      <button onClick={() => setOpenMenu(openMenu === post.id ? null : post.id)} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                      <button type="button" onClick={() => setOpenMenu(openMenu === post.id ? null : post.id)} aria-label={`Actions for ${post.title}`} aria-expanded={openMenu === post.id} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                         <MoreVertical className="w-4 h-4" />
                       </button>
                       {openMenu === post.id && (
@@ -86,12 +90,12 @@ export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdmi
                               <Eye className="w-4 h-4 text-gray-400" /> View
                             </Link>
                           )}
-                          <Link href={`/dashboard/blog/${post.id}/edit`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                          <RouteLoadingLink href={`/dashboard/blog/${post.id}/edit`} ariaLabel={`Edit ${post.title}`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                             <Edit className="w-4 h-4 text-gray-400" /> Edit
-                          </Link>
+                          </RouteLoadingLink>
                           <div className="h-px bg-gray-100 my-1" />
-                          <button onClick={() => handleDelete(post.id)} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
-                            <Trash2 className="w-4 h-4" /> Delete
+                          <button type="button" onClick={() => handleDelete(post.id)} disabled={deleting === post.id} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60">
+                            {deleting === post.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {deleting === post.id ? 'Deleting...' : 'Delete'}
                           </button>
                         </div>
                       )}
@@ -105,11 +109,11 @@ export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdmi
       )}
 
       {Math.ceil(total / 12) > 1 && (
-        <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100 text-sm text-gray-500">
+        <div className="flex flex-col gap-3 px-5 py-4 border-t border-gray-100 text-sm text-gray-500 sm:flex-row sm:items-center sm:justify-between">
           <p>{total} posts</p>
           <div className="flex gap-2">
-            {page > 1 && <Link href={`?page=${page - 1}`} className="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Previous</Link>}
-            {page * 12 < total && <Link href={`?page=${page + 1}`} className="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Next</Link>}
+            {page > 1 && <RouteLoadingLink href={`?page=${page - 1}`} ariaLabel="Go to previous blog page" className="min-h-11 flex items-center px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Previous</RouteLoadingLink>}
+            {page * 12 < total && <RouteLoadingLink href={`?page=${page + 1}`} ariaLabel="Go to next blog page" className="min-h-11 flex items-center px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">Next</RouteLoadingLink>}
           </div>
         </div>
       )}

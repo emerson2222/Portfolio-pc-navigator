@@ -1,15 +1,15 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Briefcase, FolderOpen, Activity, Image, Tag,
   MessageSquare, Users, Settings, User, Share2, BarChart2,
-  Eye, FileText, HardDrive, ChevronDown, Star, BookOpen
+  Eye, FileText, HardDrive, Star, BookOpen, X, Loader2
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import BrandLogo from '@/components/brand/BrandLogo'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 
 const NAV_SECTIONS = [
   {
@@ -46,44 +46,46 @@ const NAV_SECTIONS = [
   }
 ]
 
-export default function DashboardSidebar() {
+interface DashboardSidebarProps {
+  mobileOpen?: boolean
+  onClose?: () => void
+}
+
+export default function DashboardSidebar({ mobileOpen = false, onClose }: DashboardSidebarProps) {
   const pathname = usePathname()
 
-  return (
-    <aside className="w-64 bg-white border-r border-gray-100 flex flex-col h-full overflow-y-auto shrink-0 shadow-sm">
-      {/* Logo */}
-      <div className="p-5 border-b border-gray-100">
+  const nav = (
+    <>
+      <div className="flex items-center justify-between border-b border-gray-100 p-4 sm:p-5">
         <BrandLogo siteName="PC Navigator" compact />
+        <button type="button" onClick={onClose} aria-label="Close dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:hidden">
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-6">
-        {NAV_SECTIONS.map((section) => (
+      <nav className="flex-1 space-y-6 overflow-y-auto p-3 sm:p-4" aria-label="Dashboard navigation">
+        {NAV_SECTIONS.map(section => (
           <div key={section.title}>
-            <p className="text-xs font-semibold text-gray-400 tracking-wider mb-2 px-3">{section.title}</p>
+            <p className="mb-2 px-3 text-xs font-semibold tracking-wider text-gray-400">{section.title}</p>
             <ul className="space-y-0.5">
-              {section.items.map((item) => {
-                const isActive = pathname === item.href
+              {section.items.map(item => {
+                const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
                 const Icon = item.icon
                 return (
                   <li key={item.href}>
-                    <Link
+                    <RouteLoadingLink
                       href={item.href}
+                      ariaLabel={`Open ${item.label}`}
+                      onClick={() => onClose?.()}
                       className={cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 border border-blue-100'
-                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+                        isActive ? 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                       )}
                     >
-                      <Icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-blue-600' : 'text-gray-400')} />
+                      <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-blue-600' : 'text-gray-400')} />
                       <span>{item.label}</span>
-                      {item.badge && (
-                        <span className="ml-auto bg-blue-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
-                          !
-                        </span>
-                      )}
-                    </Link>
+                      {item.badge && <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">!</span>}
+                    </RouteLoadingLink>
                   </li>
                 )
               })}
@@ -92,19 +94,22 @@ export default function DashboardSidebar() {
         ))}
       </nav>
 
-      {/* Upgrade banner */}
-      <div className="p-4">
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white">
-          <div className="flex items-center gap-2 mb-2">
-            <Star className="w-4 h-4 fill-yellow-300 text-yellow-300" />
-            <span className="font-semibold text-sm">Upgrade Your Plan</span>
-          </div>
-          <p className="text-blue-100 text-xs mb-3">Unlock more features and grow your business.</p>
-          <button className="w-full py-2 px-3 rounded-lg bg-white text-blue-600 text-sm font-semibold hover:bg-blue-50 transition-colors">
-            Upgrade Now
-          </button>
+      <div className="p-3 sm:p-4">
+        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 p-4 text-white">
+          <div className="mb-2 flex items-center gap-2"><Star className="h-4 w-4 fill-yellow-300 text-yellow-300" /><span className="text-sm font-semibold">Upgrade Your Plan</span></div>
+          <p className="mb-3 text-xs text-blue-100">Unlock more features and grow your business.</p>
+          <button type="button" className="w-full rounded-lg bg-white px-3 py-2 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Upgrade Now</button>
         </div>
       </div>
-    </aside>
+    </>
+  )
+
+  return (
+    <>
+      <div className={cn('fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] transition-opacity lg:hidden', mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0')} onClick={onClose} aria-hidden="true" />
+      <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] flex-col bg-white shadow-2xl transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-64 lg:translate-x-0 lg:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
+        {nav}
+      </aside>
+    </>
   )
 }

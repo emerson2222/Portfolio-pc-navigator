@@ -10,12 +10,17 @@ interface RouteLoadingLinkProps extends LinkProps {
   className?: string
   ariaLabel?: string
   target?: string
+  loadingLabel?: string
 }
 
-export default function RouteLoadingLink({ children, className, ariaLabel, onClick, target, ...props }: RouteLoadingLinkProps) {
+export default function RouteLoadingLink({ children, className, ariaLabel, onClick, target, loadingLabel = 'Opening…', ...props }: RouteLoadingLinkProps) {
   const [pending, setPending] = useState(false)
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (pending && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && target !== '_blank') {
+      event.preventDefault()
+      return
+    }
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || target === '_blank') {
       onClick?.(event)
       return
@@ -37,7 +42,7 @@ export default function RouteLoadingLink({ children, className, ariaLabel, onCli
       {pending && (
         <span className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-[inherit] bg-white/85 text-sm font-semibold text-blue-700 backdrop-blur-sm" aria-live="polite">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Opening project…
+          {loadingLabel}
         </span>
       )}
     </Link>
