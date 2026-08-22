@@ -9,15 +9,17 @@ export const metadata = { title: 'Portfolio - Admin' }
 export default async function PortfolioAdminPage({
   searchParams
 }: {
-  searchParams: Promise<{ page?: string; status?: string; search?: string }>
+      searchParams: Promise<{ page?: string; status?: string; search?: string; category?: string }>
+
 }) {
   const params = await searchParams
   const page = Number(params.page) || 1
   const status = params.status || ''
   const search = params.search || ''
+  const category = params.category || ''
 
   const [{ data: projects, count }, categories] = await Promise.all([
-    getProjects({ status: status || undefined, limit: 15, page, search }),
+    getProjects({ status: status || undefined, category: category || undefined, limit: 15, page, search }),
     getCategories('project'),
   ])
 

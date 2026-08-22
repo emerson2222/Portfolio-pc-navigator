@@ -13,21 +13,6 @@ import {
 import { formatDate, timeAgo } from '@/lib/utils'
 import type { Project, Service, Message } from '@/types'
 
-const VISITOR_DATA = [
-  { date: 'May 12', visitors: 1200 }, { date: 'May 13', visitors: 1800 },
-  { date: 'May 14', visitors: 2400 }, { date: 'May 15', visitors: 2000 },
-  { date: 'May 16', visitors: 2800 }, { date: 'May 17', visitors: 3200 },
-  { date: 'May 18', visitors: 3800 },
-]
-
-const COUNTRY_DATA = [
-  { name: 'Rwanda', value: 45, color: '#2563eb' },
-  { name: 'United States', value: 20, color: '#7c3aed' },
-  { name: 'India', value: 10, color: '#059669' },
-  { name: 'UK', value: 8, color: '#d97706' },
-  { name: 'Other', value: 17, color: '#e2e8f0' },
-]
-
 const STATUS_COLORS: Record<string, string> = {
   published: 'bg-green-100 text-green-700',
   draft: 'bg-gray-100 text-gray-600',
@@ -43,11 +28,11 @@ interface DashboardContentProps {
 
 export default function DashboardContent({ stats, messages, projects, services }: DashboardContentProps) {
   const STAT_CARDS = [
-    { label: 'Total Projects', value: stats.totalProjects, icon: FolderOpen, color: 'from-blue-500 to-blue-600', bg: 'bg-blue-50', change: '+12%' },
-    { label: 'Total Services', value: stats.totalServices, icon: Briefcase, color: 'from-emerald-500 to-emerald-600', bg: 'bg-emerald-50', change: '+8%' },
-    { label: 'Total Clients', value: 23, icon: Users, color: 'from-purple-500 to-purple-600', bg: 'bg-purple-50', change: '+15%' },
-    { label: 'Total Views', value: `${(stats.totalViews / 1000).toFixed(1)}K`, icon: Eye, color: 'from-amber-500 to-amber-600', bg: 'bg-amber-50', change: '+18%' },
-    { label: 'Messages', value: stats.totalMessages, icon: MessageSquare, color: 'from-rose-500 to-rose-600', bg: 'bg-rose-50', change: '+9%' },
+    { label: 'Published Projects', value: stats.totalProjects, icon: FolderOpen, color: 'from-blue-500 to-blue-600', bg: 'bg-blue-50' },
+    { label: 'Published Services', value: stats.totalServices, icon: Briefcase, color: 'from-emerald-500 to-emerald-600', bg: 'bg-emerald-50' },
+    { label: 'Unique Clients', value: stats.totalClients, icon: Users, color: 'from-purple-500 to-purple-600', bg: 'bg-purple-50' },
+    { label: 'Content Views', value: stats.totalViews, icon: Eye, color: 'from-amber-500 to-amber-600', bg: 'bg-amber-50' },
+    { label: 'Messages', value: stats.totalMessages, icon: MessageSquare, color: 'from-rose-500 to-rose-600', bg: 'bg-rose-50' },
   ]
 
   return (
@@ -55,8 +40,8 @@ export default function DashboardContent({ stats, messages, projects, services }
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-gray-900">Welcome back, Emerson! 👋</h1>
-          <p className="text-gray-500 text-sm mt-1">Here's what's happening with your portfolio today.</p>
+          <h1 className="font-display text-2xl font-bold text-gray-900">Portfolio overview</h1>
+          <p className="text-gray-500 text-sm mt-1">A live view of your content, messages, and visitor activity.</p>
         </div>
         <div className="flex items-center gap-2 text-sm text-gray-500 bg-white border border-gray-200 rounded-xl px-4 py-2.5">
           <Calendar className="w-4 h-4" />
@@ -75,11 +60,7 @@ export default function DashboardContent({ stats, messages, projects, services }
               </div>
               <p className="text-2xl font-bold text-gray-900">{card.value}</p>
               <p className="text-xs text-gray-500 mt-0.5">{card.label}</p>
-              <div className="flex items-center gap-1 mt-2">
-                <TrendingUp className="w-3 h-3 text-green-500" />
-                <span className="text-xs font-medium text-green-600">{card.change}</span>
-                <span className="text-xs text-gray-400">vs last 7 days</span>
-              </div>
+              <p className="text-[11px] text-gray-400 mt-2">Live database value</p>
             </div>
           )
         })}
@@ -98,7 +79,7 @@ export default function DashboardContent({ stats, messages, projects, services }
             </select>
           </div>
           <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={VISITOR_DATA}>
+            <AreaChart data={stats.visitorData ?? []}>
               <defs>
                 <linearGradient id="visitorsGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15} />
@@ -107,9 +88,9 @@ export default function DashboardContent({ stats, messages, projects, services }
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)' }} />
-              <Area type="monotone" dataKey="visitors" stroke="#2563eb" strokeWidth={2.5} fill="url(#visitorsGrad)" dot={{ fill: '#2563eb', r: 4 }} />
+              <Area type="monotone" dataKey="visitors" name="Visits" stroke="#2563eb" strokeWidth={2.5} fill="url(#visitorsGrad)" dot={{ fill: '#2563eb', r: 4 }} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -119,14 +100,14 @@ export default function DashboardContent({ stats, messages, projects, services }
           <h3 className="font-semibold text-gray-900 mb-4">Visitors by Country</h3>
           <ResponsiveContainer width="100%" height={160}>
             <PieChart>
-              <Pie data={COUNTRY_DATA} cx="50%" cy="50%" innerRadius={50} outerRadius={75} dataKey="value" stroke="none">
-                {COUNTRY_DATA.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              <Pie data={stats.countryData ?? []} cx="50%" cy="50%" innerRadius={50} outerRadius={75} dataKey="value" stroke="none">
+                {(stats.countryData ?? []).map((entry: any, i: number) => <Cell key={i} fill={entry.color} />)}
               </Pie>
               <Tooltip formatter={(v: any) => `${v}%`} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
             </PieChart>
           </ResponsiveContainer>
           <div className="mt-3 space-y-1.5">
-            {COUNTRY_DATA.map((d) => (
+            {(stats.countryData ?? []).map((d: any) => (
               <div key={d.name} className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: d.color }} />
@@ -201,11 +182,11 @@ export default function DashboardContent({ stats, messages, projects, services }
               <thead>
                 <tr className="text-xs text-gray-400 border-b border-gray-50">
                   <th className="text-left px-5 py-3 font-medium">Service</th>
-                  <th className="text-right px-5 py-3 font-medium">Orders</th>
+                  <th className="text-right px-5 py-3 font-medium">Views</th>
                 </tr>
               </thead>
               <tbody>
-                {services.map((s, i) => (
+                {[...services].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).map((s) => (
                   <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
@@ -216,7 +197,7 @@ export default function DashboardContent({ stats, messages, projects, services }
                       </div>
                     </td>
                     <td className="px-5 py-3 text-right text-sm font-semibold text-gray-900">
-                      {15 - i * 2}
+                      {(s.view_count || 0).toLocaleString()}
                     </td>
                   </tr>
                 ))}

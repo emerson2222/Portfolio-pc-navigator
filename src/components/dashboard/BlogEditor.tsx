@@ -10,7 +10,7 @@ import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import { toast } from 'sonner'
 import { Save, Bold, Italic, List, ListOrdered, Heading2, Heading3, Quote, Code, Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
-import { createBlogPost } from '@/lib/actions/index'
+import { createBlogPost, updateBlogPost } from '@/lib/actions/index'
 import { slugify, readingTime } from '@/lib/utils'
 import type { BlogCategory } from '@/types'
 
@@ -58,8 +58,12 @@ export default function BlogEditor({ categories, post }: BlogEditorProps) {
         reading_time: readingTime(editor.getText()),
         category_id: data.category_id || null,
       }
-      await createBlogPost(payload)
-      toast.success('Post saved!')
+      if (post) {
+        await updateBlogPost(post.id, payload)
+      } else {
+        await createBlogPost(payload)
+      }
+      toast.success(post ? 'Post updated!' : 'Post saved!')
       router.push('/dashboard/blog')
     } catch (err: any) {
       toast.error(err.message || 'Failed to save post')

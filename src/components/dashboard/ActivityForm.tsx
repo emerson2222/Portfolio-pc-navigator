@@ -37,7 +37,7 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
     try {
       const payload = { ...data, tags, category_id: data.category_id || null }
       if (activity) {
-        await updateActivity(activity.id, payload)
+        await updateActivity(activity.id, payload, imageUrls)
         toast.success('Activity updated!')
       } else {
         await createActivity(payload, imageUrls)

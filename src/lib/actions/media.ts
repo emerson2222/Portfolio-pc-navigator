@@ -1,12 +1,11 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 export async function uploadFile(formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase, user } = await requireAdmin()
 
   const file = formData.get('file') as File
   const folder = (formData.get('folder') as string) || 'uploads'
@@ -44,9 +43,7 @@ export async function uploadFile(formData: FormData) {
 }
 
 export async function deleteFile(id: string, path: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase } = await requireAdmin()
 
   // Extract storage path from URL
   const storagePath = path.split('/media/')[1]
@@ -60,7 +57,7 @@ export async function deleteFile(id: string, path: string) {
 }
 
 export async function getMediaFiles(options?: { folder?: string; type?: string; search?: string; page?: number; limit?: number }) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const { folder, type, search, page = 1, limit = 30 } = options ?? {}
 
   let query = supabase

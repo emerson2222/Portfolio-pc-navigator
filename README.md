@@ -48,10 +48,12 @@ npm install
 ### 2. Set up Supabase
 
 1. Go to [supabase.com](https://supabase.com) and create a new project
-2. Go to **SQL Editor** and run the migration file:
+2. Go to **SQL Editor** and run the migration files in order:
    ```
    supabase/migrations/001_initial_schema.sql
+   supabase/migrations/002_admin_access_and_analytics.sql
    ```
+   The second migration is required for existing installations because it restricts CMS writes to explicit admin profiles and adds atomic content-view counters.
 3. Copy your project URL and keys from **Settings → API**
 
 ### 3. Configure environment variables
@@ -76,7 +78,11 @@ NEXT_PUBLIC_APP_NAME=PC Navigator
 2. Click **Add User** → Enter your email and password
 3. Your profile is auto-created via database trigger
 
-### 5. Run the app
+### 5. Dashboard workflows
+
+The dashboard now supports create, edit, publish/unpublish, and delete workflows for services, portfolio projects, activities, blog posts, and gallery images. Portfolio projects support a full description, thumbnail, multiple gallery images, technologies, tags, live URL, GitHub URL, video URL, category, pricing, and SEO fields. The Gallery upload page supports multiple local files or image URLs, album assignment, titles, descriptions, and featured images. Contacts is an alias for the Messages inbox, and Reports provides a live database-backed summary.
+
+### 6. Run the app
 
 ```bash
 npm run dev
@@ -86,6 +92,9 @@ Visit:
 - **Public site**: http://localhost:3000
 - **Admin dashboard**: http://localhost:3000/dashboard
 - **Login**: http://localhost:3000/auth/login
+- **Service editor**: http://localhost:3000/dashboard/services/new
+- **Portfolio editor**: http://localhost:3000/dashboard/portfolio/new
+- **Gallery upload**: http://localhost:3000/dashboard/gallery/upload
 
 ---
 

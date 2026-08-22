@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { MoreVertical, Edit, Trash2, Eye, Star, ExternalLink, Search, Filter } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
@@ -23,8 +24,19 @@ interface ProjectsTableProps {
 }
 
 export default function ProjectsTable({ projects, total, page, categories }: ProjectsTableProps) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [search, setSearch] = useState(searchParams.get('search') || '')
+
+  function applyFilter(key: string, value: string) {
+    const params = new URLSearchParams(searchParams.toString())
+    if (value) params.set(key, value)
+    else params.delete(key)
+    params.delete('page')
+    router.push(`/dashboard/portfolio?${params.toString()}`)
+  }
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this project? This cannot be undone.')) return
@@ -32,6 +44,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
     try {
       await deleteProject(id)
       toast.success('Project deleted')
+      router.refresh()
     } catch {
       toast.error('Failed to delete')
     } finally {
@@ -43,6 +56,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
     try {
       await updateProject(project.id, { is_featured: !project.is_featured })
       toast.success(project.is_featured ? 'Removed from featured' : 'Added to featured')
+      router.refresh()
     } catch {
       toast.error('Failed to update')
     }
@@ -54,15 +68,15 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
       <div className="flex flex-col sm:flex-row gap-3 p-4 border-b border-gray-100">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input placeholder="Search projects..." className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300" />
+          <input value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') applyFilter('search', search.trim()) }} placeholder="Search projects, then press Enter..." className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300" />
         </div>
-        <select className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300">
+        <select value={searchParams.get('status') || ''} onChange={event => applyFilter('status', event.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300">
           <option value="">All Status</option>
           <option value="published">Published</option>
           <option value="draft">Draft</option>
           <option value="archived">Archived</option>
         </select>
-        <select className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300">
+        <select value={searchParams.get('category') || ''} onChange={event => applyFilter('category', event.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 focus:outline-none focus:border-blue-300">
           <option value="">All Categories</option>
           {categories.map(c => <option key={c.id} value={c.slug}>{c.name}</option>)}
         </select>

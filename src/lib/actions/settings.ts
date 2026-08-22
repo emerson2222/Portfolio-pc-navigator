@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import type { Setting } from '@/types'
 
 export async function getSettings(): Promise<Record<string, any>> {
@@ -20,7 +21,7 @@ export async function getSetting(key: string): Promise<any> {
 }
 
 export async function updateSetting(key: string, value: any) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase
     .from('settings')
     .upsert({ key, value }, { onConflict: 'key' })
@@ -29,7 +30,7 @@ export async function updateSetting(key: string, value: any) {
 }
 
 export async function updateSettings(updates: Record<string, any>) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const rows = Object.entries(updates).map(([key, value]) => ({ key, value }))
   const { error } = await supabase
     .from('settings')

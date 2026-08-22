@@ -4,7 +4,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from 'recharts'
-import { TrendingUp, Eye, MessageSquare, FolderOpen, Briefcase } from 'lucide-react'
+import { Eye, MessageSquare, FolderOpen, Briefcase } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 
 interface AnalyticsContentProps {
@@ -13,6 +13,7 @@ interface AnalyticsContentProps {
   messages: any[]
   visitors: any[]
   activities: any[]
+  blogPosts: any[]
 }
 
 // Build last-30-days chart data
@@ -33,7 +34,7 @@ function buildDailyData(items: any[], dateField: string) {
   }))
 }
 
-export default function AnalyticsContent({ projects, services, messages, visitors, activities }: AnalyticsContentProps) {
+export default function AnalyticsContent({ projects, services, messages, visitors, activities, blogPosts }: AnalyticsContentProps) {
   const visitorsByDay = buildDailyData(visitors, 'created_at')
   const messagesByDay = buildDailyData(messages, 'created_at')
 
@@ -63,17 +64,18 @@ export default function AnalyticsContent({ projects, services, messages, visitor
     .sort(([, a], [, b]) => b - a)
     .slice(0, 10)
 
-  const totalViews = projects.reduce((sum, p) => sum + (p.view_count || 0), 0)
+  const totalViews = [...projects, ...services, ...activities, ...blogPosts].reduce((sum, item) => sum + (Number(item.view_count) || 0), 0)
   const publishedProjects = projects.filter(p => p.status === 'published').length
   const unreadMessages = messages.filter(m => m.status === 'unread').length
   const publishedServices = services.filter(s => s.is_published).length
 
   const COLORS = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#db2777', '#65a30d']
   const STAT_CARDS = [
-    { label: 'Total Page Views', value: visitors.length, icon: Eye, color: 'bg-blue-50', iconColor: 'text-blue-600', change: '+18%' },
-    { label: 'Published Projects', value: publishedProjects, icon: FolderOpen, color: 'bg-purple-50', iconColor: 'text-purple-600', change: '+12%' },
-    { label: 'Active Services', value: publishedServices, icon: Briefcase, color: 'bg-emerald-50', iconColor: 'text-emerald-600', change: '+8%' },
-    { label: 'Unread Messages', value: unreadMessages, icon: MessageSquare, color: 'bg-rose-50', iconColor: 'text-rose-600', change: '+5%' },
+    { label: 'Visitor logs (30 days)', value: visitors.length, icon: Eye, color: 'bg-blue-50', iconColor: 'text-blue-600' },
+    { label: 'Published Projects', value: publishedProjects, icon: FolderOpen, color: 'bg-purple-50', iconColor: 'text-purple-600' },
+    { label: 'Active Services', value: publishedServices, icon: Briefcase, color: 'bg-emerald-50', iconColor: 'text-emerald-600' },
+    { label: 'Content Views', value: totalViews, icon: Eye, color: 'bg-amber-50', iconColor: 'text-amber-600' },
+    { label: 'Unread Messages', value: unreadMessages, icon: MessageSquare, color: 'bg-rose-50', iconColor: 'text-rose-600' },
   ]
 
   return (
@@ -89,11 +91,7 @@ export default function AnalyticsContent({ projects, services, messages, visitor
               </div>
               <p className="text-2xl font-bold text-gray-900">{card.value}</p>
               <p className="text-xs text-gray-500 mt-0.5">{card.label}</p>
-              <div className="flex items-center gap-1 mt-2">
-                <TrendingUp className="w-3 h-3 text-green-500" />
-                <span className="text-xs font-medium text-green-600">{card.change}</span>
-                <span className="text-xs text-gray-400">this month</span>
-              </div>
+              <p className="text-[11px] text-gray-400 mt-2">Live database value</p>
             </div>
           )
         })}

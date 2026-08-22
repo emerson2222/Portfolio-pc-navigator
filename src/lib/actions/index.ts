@@ -3,6 +3,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import type { Activity, BlogPost, Message } from '@/types'
+import { requireAdmin } from '@/lib/auth'
+import { z } from 'zod'
 
 // ---- ACTIVITIES ----
 export async function getActivities(options?: { limit?: number; page?: number; category?: string; featured?: boolean }) {
@@ -37,18 +39,29 @@ export async function getRecentActivities(limit = 5) {
   return data ?? []
 }
 
+export async function getActivityById(id: string): Promise<Activity | null> {
+  const { supabase } = await requireAdmin()
+  const { data, error } = await supabase
+    .from('activities')
+    .select(`*, category:categories(*), images:activity_images(*)`)
+    .eq('id', id)
+    .single()
+
+  if (error) return null
+  return data
+}
+
 export async function createActivity(activityData: Partial<Activity>, imageUrls: string[]) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase } = await requireAdmin()
 
   const { data, error } = await supabase.from('activities').insert(activityData).select().single()
   if (error) throw error
 
   if (imageUrls.length > 0) {
-    await supabase.from('activity_images').insert(
+    const { error: imageError } = await supabase.from('activity_images').insert(
       imageUrls.map((url, i) => ({ activity_id: data.id, image_url: url, sort_order: i }))
     )
+    if (imageError) throw imageError
   }
 
   revalidatePath('/activities')
@@ -56,22 +69,30 @@ export async function createActivity(activityData: Partial<Activity>, imageUrls:
   return { success: true, data }
 }
 
-export async function updateActivity(id: string, updates: Partial<Activity>) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+export async function updateActivity(id: string, updates: Partial<Activity>, imageUrls?: string[]) {
+  const { supabase } = await requireAdmin()
 
   const { data, error } = await supabase.from('activities').update(updates).eq('id', id).select().single()
   if (error) throw error
 
+  if (imageUrls !== undefined) {
+    const { error: deleteImagesError } = await supabase.from('activity_images').delete().eq('activity_id', id)
+    if (deleteImagesError) throw deleteImagesError
+    if (imageUrls.length > 0) {
+      const { error: imageError } = await supabase.from('activity_images').insert(
+        imageUrls.map((url, i) => ({ activity_id: id, image_url: url, sort_order: i }))
+      )
+      if (imageError) throw imageError
+    }
+  }
+
   revalidatePath('/activities')
+  revalidatePath('/dashboard/activities')
   return { success: true, data }
 }
 
 export async function deleteActivity(id: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase } = await requireAdmin()
 
   const { error } = await supabase.from('activities').delete().eq('id', id)
   if (error) throw error
@@ -113,14 +134,31 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
     .single()
 
   if (error) return null
-  await supabase.from('blog_posts').update({ view_count: (data.view_count || 0) + 1 }).eq('id', data.id)
+  await supabase.rpc('increment_blog_view', { p_post_id: data.id })
+  return data
+}
+
+export async function getBlogCategories() {
+  const { supabase } = await requireAdmin()
+  const { data, error } = await supabase.from('blog_categories').select('*').eq('is_active', true).order('sort_order')
+  if (error) throw error
+  return data ?? []
+}
+
+export async function getBlogPostById(id: string): Promise<BlogPost | null> {
+  const { supabase } = await requireAdmin()
+  const { data, error } = await supabase
+    .from('blog_posts')
+    .select(`*, category:blog_categories(*)`)
+    .eq('id', id)
+    .single()
+
+  if (error) return null
   return data
 }
 
 export async function createBlogPost(postData: Partial<BlogPost>) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase, user } = await requireAdmin()
 
   const payload = { ...postData, author_id: user.id }
   if (payload.status === 'published' && !payload.published_at) {
@@ -136,9 +174,7 @@ export async function createBlogPost(postData: Partial<BlogPost>) {
 }
 
 export async function updateBlogPost(id: string, updates: Partial<BlogPost>) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase } = await requireAdmin()
 
   if (updates.status === 'published' && !updates.published_at) {
     updates.published_at = new Date().toISOString()
@@ -152,9 +188,7 @@ export async function updateBlogPost(id: string, updates: Partial<BlogPost>) {
 }
 
 export async function deleteBlogPost(id: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase } = await requireAdmin()
 
   const { error } = await supabase.from('blog_posts').delete().eq('id', id)
   if (error) throw error
@@ -164,6 +198,15 @@ export async function deleteBlogPost(id: string) {
 }
 
 // ---- MESSAGES ----
+const contactSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().email().max(254),
+  phone: z.string().trim().max(40).optional(),
+  subject: z.string().trim().max(200).optional(),
+  message: z.string().trim().min(1).max(5000),
+  service_interest: z.string().trim().max(120).optional(),
+})
+
 export async function submitContactForm(formData: {
   name: string
   email: string
@@ -172,14 +215,16 @@ export async function submitContactForm(formData: {
   message: string
   service_interest?: string
 }) {
+  const parsed = contactSchema.safeParse(formData)
+  if (!parsed.success) throw new Error('Please check the contact form fields and try again.')
   const supabase = await createClient()
-  const { error } = await supabase.from('messages').insert(formData)
+  const { error } = await supabase.from('messages').insert(parsed.data)
   if (error) throw error
   return { success: true }
 }
 
 export async function getMessages(options?: { status?: string; limit?: number; page?: number }) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const { status, limit = 20, page = 1 } = options ?? {}
 
   let query = supabase
@@ -198,7 +243,7 @@ export async function getMessages(options?: { status?: string; limit?: number; p
 }
 
 export async function updateMessageStatus(id: string, status: Message['status']) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase.from('messages').update({ status }).eq('id', id)
   if (error) throw error
   revalidatePath('/dashboard/messages')
@@ -206,7 +251,7 @@ export async function updateMessageStatus(id: string, status: Message['status'])
 }
 
 export async function deleteMessage(id: string) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase.from('messages').delete().eq('id', id)
   if (error) throw error
   revalidatePath('/dashboard/messages')
@@ -248,25 +293,73 @@ export async function globalSearch(query: string) {
 
 // ---- DASHBOARD STATS ----
 export async function getDashboardStats() {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
+  const since = new Date()
+  since.setDate(since.getDate() - 30)
 
-  const [projects, services, messages, views, activities] = await Promise.all([
-    supabase.from('projects').select('id', { count: 'exact' }).eq('status', 'published'),
-    supabase.from('services').select('id', { count: 'exact' }).eq('is_published', true),
-    supabase.from('messages').select('id, status', { count: 'exact' }),
-    supabase.from('visitor_logs').select('id', { count: 'exact' }),
-    supabase.from('activities').select(`*, category:categories(*), images:activity_images(*)`).eq('visibility', 'public').order('activity_date', { ascending: false }).limit(5),
+  const [projects, services, messages, blogPosts, activities, visitors] = await Promise.all([
+    supabase.from('projects').select('id, client, view_count, status'),
+    supabase.from('services').select('id, view_count, is_published'),
+    supabase.from('messages').select('id, status'),
+    supabase.from('blog_posts').select('id, view_count'),
+    supabase.from('activities').select('id, view_count').eq('visibility', 'public'),
+    supabase.from('visitor_logs').select('id, country, created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
   ])
 
-  const unreadMessages = messages.data?.filter(m => m.status === 'unread').length ?? 0
+  const allProjects = projects.data ?? []
+  const allServices = services.data ?? []
+  const allBlogPosts = blogPosts.data ?? []
+  const allActivities = activities.data ?? []
+  const visitorRows = visitors.data ?? []
+  const totalViews = [...allProjects, ...allServices, ...allBlogPosts, ...allActivities]
+    .reduce((total, row) => total + (Number(row.view_count) || 0), 0)
+  const clients = new Set(allProjects.map(project => project.client?.trim()).filter(Boolean))
+  const unreadMessages = (messages.data ?? []).filter(message => message.status === 'unread').length
+
+  const dayKey = (value: string) => value.slice(0, 10)
+  const dayFormatter = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
+  const visitorByDay = new Map<string, number>()
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    date.setDate(date.getDate() - offset)
+    visitorByDay.set(dayKey(date.toISOString()), 0)
+  }
+  visitorRows.forEach(visitor => {
+    const key = dayKey(visitor.created_at)
+    if (visitorByDay.has(key)) visitorByDay.set(key, (visitorByDay.get(key) ?? 0) + 1)
+  })
+  const visitorData = Array.from(visitorByDay.entries()).map(([key, count]) => ({
+    date: dayFormatter.format(new Date(`${key}T00:00:00`)),
+    visitors: count,
+  }))
+
+  const countryCounts = new Map<string, number>()
+  visitorRows.forEach(visitor => {
+    const country = visitor.country?.trim() || 'Unknown'
+    countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1)
+  })
+  const countryTotal = visitorRows.length || 1
+  const countryData = Array.from(countryCounts.entries())
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5)
+    .map(([name, count], index) => ({
+      name,
+      value: Math.round((count / countryTotal) * 100),
+      color: ['#2563eb', '#7c3aed', '#059669', '#d97706', '#94a3b8'][index],
+    }))
 
   return {
-    totalProjects: projects.count ?? 0,
-    totalServices: services.count ?? 0,
-    totalMessages: messages.count ?? 0,
+    totalProjects: allProjects.filter(project => project.status === 'published').length,
+    totalServices: allServices.filter(service => service.is_published).length,
+    totalMessages: messages.data?.length ?? 0,
     unreadMessages,
-    totalViews: views.count ?? 0,
-    recentActivities: activities.data ?? [],
+    totalViews,
+    totalVisits: visitorRows.length,
+    totalClients: clients.size,
+    visitorData,
+    countryData,
+    recentActivities: [],
   }
 }
 
@@ -323,7 +416,17 @@ export async function getGalleryAlbums() {
   return data ?? []
 }
 
+const visitSchema = z.object({
+  page_path: z.string().trim().min(1).max(500),
+  referrer: z.string().trim().max(2000).optional(),
+  user_agent: z.string().trim().max(1000).optional(),
+  session_id: z.string().trim().max(200).optional(),
+})
+
 export async function logVisit(data: { page_path: string; referrer?: string; user_agent?: string; session_id?: string }) {
+  const parsed = visitSchema.safeParse(data)
+  if (!parsed.success) return { success: false }
   const supabase = await createClient()
-  await supabase.from('visitor_logs').insert(data)
+  await supabase.from('visitor_logs').insert(parsed.data)
+  return { success: true }
 }

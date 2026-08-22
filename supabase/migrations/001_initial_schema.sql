@@ -638,6 +638,47 @@ CREATE INDEX idx_gallery_images_category ON gallery_images(category_id);
 -- ROW LEVEL SECURITY
 -- ============================================
 
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.increment_project_view(p_project_id UUID)
+RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  UPDATE public.projects SET view_count = COALESCE(view_count, 0) + 1
+  WHERE id = p_project_id AND status = 'published';
+$$;
+
+CREATE OR REPLACE FUNCTION public.increment_service_view(p_service_id UUID)
+RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  UPDATE public.services SET view_count = COALESCE(view_count, 0) + 1
+  WHERE id = p_service_id AND is_published = true;
+$$;
+
+CREATE OR REPLACE FUNCTION public.increment_blog_view(p_post_id UUID)
+RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  UPDATE public.blog_posts SET view_count = COALESCE(view_count, 0) + 1
+  WHERE id = p_post_id AND status = 'published';
+$$;
+
+REVOKE ALL ON FUNCTION public.increment_project_view(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.increment_service_view(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.increment_blog_view(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.increment_project_view(UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_service_view(UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_blog_view(UUID) TO anon, authenticated;
+
 -- Enable RLS on all tables
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
@@ -707,39 +748,39 @@ CREATE POLICY "Anyone can insert messages" ON messages FOR INSERT WITH CHECK (tr
 CREATE POLICY "Anyone can log visits" ON visitor_logs FOR INSERT WITH CHECK (true);
 
 -- ADMIN WRITE policies (authenticated users)
-CREATE POLICY "Admin full access profiles" ON profiles FOR ALL USING (auth.uid() = id);
-CREATE POLICY "Admin write settings" ON settings FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write social_links" ON social_links FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write statistics" ON statistics FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write categories" ON categories FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write services" ON services FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write service_features" ON service_features FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write service_gallery" ON service_gallery FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write projects" ON projects FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write project_images" ON project_images FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write project_technologies" ON project_technologies FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write project_tags" ON project_tags FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write gallery_albums" ON gallery_albums FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write gallery_images" ON gallery_images FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write activities" ON activities FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write activity_images" ON activity_images FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write skills" ON skills FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write testimonials" ON testimonials FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write blog_categories" ON blog_categories FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write blog_posts" ON blog_posts FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write blog_tags" ON blog_tags FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write blog_post_tags" ON blog_post_tags FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write faqs" ON faqs FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin read messages" ON messages FOR SELECT USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin update messages" ON messages FOR UPDATE USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write navigation" ON navigation FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write footer_links" ON footer_links FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write media_library" ON media_library FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin read visitor_logs" ON visitor_logs FOR SELECT USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write seo_settings" ON seo_settings FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write technologies" ON technologies FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write value_propositions" ON value_propositions FOR ALL USING (auth.role() = 'authenticated');
-CREATE POLICY "Admin write pricing_plans" ON pricing_plans FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Admin full access profiles" ON profiles FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write settings" ON settings FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write social_links" ON social_links FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write statistics" ON statistics FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write categories" ON categories FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write services" ON services FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write service_features" ON service_features FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write service_gallery" ON service_gallery FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write projects" ON projects FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write project_images" ON project_images FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write project_technologies" ON project_technologies FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write project_tags" ON project_tags FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write gallery_albums" ON gallery_albums FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write gallery_images" ON gallery_images FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write activities" ON activities FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write activity_images" ON activity_images FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write skills" ON skills FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write testimonials" ON testimonials FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write blog_categories" ON blog_categories FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write blog_posts" ON blog_posts FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write blog_tags" ON blog_tags FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write blog_post_tags" ON blog_post_tags FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write faqs" ON faqs FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin read messages" ON messages FOR SELECT USING (public.is_admin());
+CREATE POLICY "Admin update messages" ON messages FOR UPDATE USING (public.is_admin());
+CREATE POLICY "Admin write navigation" ON navigation FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write footer_links" ON footer_links FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write media_library" ON media_library FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin read visitor_logs" ON visitor_logs FOR SELECT USING (public.is_admin());
+CREATE POLICY "Admin write seo_settings" ON seo_settings FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write technologies" ON technologies FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write value_propositions" ON value_propositions FOR ALL USING (public.is_admin());
+CREATE POLICY "Admin write pricing_plans" ON pricing_plans FOR ALL USING (public.is_admin());
 
 -- ============================================
 -- STORAGE BUCKETS
@@ -755,15 +796,15 @@ CREATE POLICY "Auth upload media" ON storage.objects
 FOR INSERT
 WITH CHECK (
   bucket_id = 'media'
-  AND auth.role() = 'authenticated'
+  AND public.is_admin()
 );
-CREATE POLICY "Auth delete media" ON storage.objects FOR DELETE USING (bucket_id = 'media' AND auth.role() = 'authenticated');
+CREATE POLICY "Auth delete media" ON storage.objects FOR DELETE USING (bucket_id = 'media' AND public.is_admin());
 CREATE POLICY "Public read avatars" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
 CREATE POLICY "Auth upload avatars" ON storage.objects
 FOR INSERT
 WITH CHECK (
   bucket_id = 'avatars'
-  AND auth.role() = 'authenticated'
+  AND public.is_admin()
 );
 -- ============================================
 -- FUNCTIONS

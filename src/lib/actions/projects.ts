@@ -1,8 +1,31 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import type { Project } from '@/types'
+
+function parseJsonArray<T>(value: FormDataEntryValue | null): T[] {
+  if (typeof value !== 'string' || !value) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function normalizeStrings(values: unknown[]): string[] {
+  return values
+    .map(value => typeof value === 'string' ? value.trim() : (value && typeof value === 'object' && 'technology_name' in value ? String((value as { technology_name?: unknown }).technology_name ?? '').trim() : ''))
+    .filter(Boolean)
+}
+
+function normalizeTags(values: unknown[]): string[] {
+  return values
+    .map(value => typeof value === 'string' ? value.trim() : (value && typeof value === 'object' && 'tag' in value ? String((value as { tag?: unknown }).tag ?? '').trim() : ''))
+    .filter(Boolean)
+}
 
 export async function getProjects(options?: {
   status?: string
@@ -21,7 +44,7 @@ export async function getProjects(options?: {
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: false })
 
-  if (status) query = query.eq('status', status)
+  if (status && status !== 'all') query = query.eq('status', status)
   if (category) query = query.eq('categories.slug', category)
   if (featured) query = query.eq('is_featured', true)
   if (search) query = query.ilike('title', `%${search}%`)
@@ -45,10 +68,19 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     .single()
 
   if (error) return null
+  await supabase.rpc('increment_project_view', { p_project_id: data.id })
+  return data
+}
 
-  // Increment view count
-  await supabase.from('projects').update({ view_count: (data.view_count || 0) + 1 }).eq('id', data.id)
+export async function getProjectById(id: string): Promise<Project | null> {
+  const { supabase } = await requireAdmin()
+  const { data, error } = await supabase
+    .from('projects')
+    .select(`*, category:categories(*), images:project_images(*), technologies:project_technologies(*), tags:project_tags(*)`)
+    .eq('id', id)
+    .single()
 
+  if (error) return null
   return data
 }
 
@@ -79,64 +111,97 @@ export async function getRelatedProjects(projectId: string, categoryId: string |
   return data ?? []
 }
 
+async function replaceProjectRelations(projectId: string, technologies: string[], images: Array<{ image_url: string; caption?: string; is_cover?: boolean }>, tags: string[]) {
+  const { supabase } = await requireAdmin()
+  const { error: technologyDeleteError } = await supabase.from('project_technologies').delete().eq('project_id', projectId)
+  if (technologyDeleteError) throw technologyDeleteError
+  const { error: tagDeleteError } = await supabase.from('project_tags').delete().eq('project_id', projectId)
+  if (tagDeleteError) throw tagDeleteError
+  const { error: imageDeleteError } = await supabase.from('project_images').delete().eq('project_id', projectId)
+  if (imageDeleteError) throw imageDeleteError
+
+  if (technologies.length > 0) {
+    const { error } = await supabase.from('project_technologies').insert(technologies.map(technology_name => ({ project_id: projectId, technology_name })))
+    if (error) throw error
+  }
+  if (tags.length > 0) {
+    const { error } = await supabase.from('project_tags').insert(tags.map(tag => ({ project_id: projectId, tag })))
+    if (error) throw error
+  }
+  if (images.length > 0) {
+    const { error } = await supabase.from('project_images').insert(images.map((image, sort_order) => ({
+      project_id: projectId,
+      image_url: image.image_url,
+      caption: image.caption || null,
+      is_cover: image.is_cover ?? sort_order === 0,
+      sort_order,
+    })))
+    if (error) throw error
+  }
+}
+
 export async function createProject(formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  const { supabase } = await requireAdmin()
+  const technologies = normalizeStrings(parseJsonArray<unknown>(formData.get('technologies')))
+  const tags = normalizeTags(parseJsonArray<unknown>(formData.get('tags')))
+  const images = parseJsonArray<{ image_url?: unknown; caption?: unknown; is_cover?: unknown }>(formData.get('images'))
+    .map(image => ({ image_url: String(image.image_url ?? '').trim(), caption: image.caption ? String(image.caption) : undefined, is_cover: Boolean(image.is_cover) }))
+    .filter(image => image.image_url)
 
   const projectData = {
-    title: formData.get('title') as string,
-    slug: formData.get('slug') as string,
-    description: formData.get('description') as string,
-    short_description: formData.get('short_description') as string,
-    client: formData.get('client') as string,
-    category_id: formData.get('category_id') as string || null,
-    location: formData.get('location') as string,
-    completion_date: formData.get('completion_date') as string || null,
+    title: String(formData.get('title') ?? '').trim(),
+    slug: String(formData.get('slug') ?? '').trim(),
+    description: String(formData.get('description') ?? '') || null,
+    short_description: String(formData.get('short_description') ?? '') || null,
+    client: String(formData.get('client') ?? '') || null,
+    category_id: String(formData.get('category_id') ?? '') || null,
+    location: String(formData.get('location') ?? '') || null,
+    completion_date: String(formData.get('completion_date') ?? '') || null,
     price: formData.get('price') ? Number(formData.get('price')) : null,
-    currency: (formData.get('currency') as string) || 'USD',
-    status: (formData.get('status') as string) || 'draft',
+    currency: String(formData.get('currency') ?? 'USD'),
+    status: String(formData.get('status') ?? 'draft'),
     is_featured: formData.get('is_featured') === 'true',
-    github_url: formData.get('github_url') as string || null,
-    live_url: formData.get('live_url') as string || null,
-    video_url: formData.get('video_url') as string || null,
-    thumbnail: formData.get('thumbnail') as string || null,
-    seo_title: formData.get('seo_title') as string || null,
-    seo_description: formData.get('seo_description') as string || null,
+    github_url: String(formData.get('github_url') ?? '') || null,
+    live_url: String(formData.get('live_url') ?? '') || null,
+    video_url: String(formData.get('video_url') ?? '') || null,
+    thumbnail: String(formData.get('thumbnail') ?? '') || null,
+    seo_title: String(formData.get('seo_title') ?? '') || null,
+    seo_description: String(formData.get('seo_description') ?? '') || null,
   }
 
   const { data, error } = await supabase.from('projects').insert(projectData).select().single()
   if (error) throw error
+  await replaceProjectRelations(data.id, technologies, images, tags)
 
   revalidatePath('/portfolio')
   revalidatePath('/dashboard/portfolio')
   return { success: true, data }
 }
 
-export async function updateProject(id: string, updates: Partial<Project>) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
-
-  const { data, error } = await supabase
-    .from('projects')
-    .update(updates)
-    .eq('id', id)
-    .select()
-    .single()
-
+export async function updateProject(id: string, updates: Partial<Project> & { images?: Project['images']; technologies?: Project['technologies']; tags?: Project['tags'] }) {
+  const { supabase } = await requireAdmin()
+  const { images, technologies, tags, category, ...projectUpdates } = updates
+  const { data, error } = await supabase.from('projects').update(projectUpdates).eq('id', id).select().single()
   if (error) throw error
 
+  if (images !== undefined || technologies !== undefined || tags !== undefined) {
+    const current = await getProjectById(id)
+    await replaceProjectRelations(
+      id,
+      technologies ? normalizeStrings(technologies) : normalizeStrings(current?.technologies ?? []),
+      images ? images.map(image => ({ image_url: image.image_url, caption: image.caption ?? undefined, is_cover: image.is_cover })) : (current?.images ?? []).map(image => ({ image_url: image.image_url, caption: image.caption ?? undefined, is_cover: image.is_cover })),
+      tags ? normalizeTags(tags) : normalizeTags(current?.tags ?? []),
+    )
+  }
+
   revalidatePath('/portfolio')
+  revalidatePath(`/portfolio/${data.slug}`)
   revalidatePath('/dashboard/portfolio')
   return { success: true, data }
 }
 
 export async function deleteProject(id: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
-
+  const { supabase } = await requireAdmin()
   const { error } = await supabase.from('projects').delete().eq('id', id)
   if (error) throw error
 
@@ -146,20 +211,17 @@ export async function deleteProject(id: string) {
 }
 
 export async function addProjectImage(projectId: string, imageUrl: string, caption?: string, isCover = false) {
-  const supabase = await createClient()
-  const { error } = await supabase.from('project_images').insert({
-    project_id: projectId,
-    image_url: imageUrl,
-    caption,
-    is_cover: isCover,
-  })
+  const { supabase } = await requireAdmin()
+  const { error } = await supabase.from('project_images').insert({ project_id: projectId, image_url: imageUrl, caption, is_cover: isCover })
   if (error) throw error
+  revalidatePath('/dashboard/portfolio')
   return { success: true }
 }
 
 export async function deleteProjectImage(imageId: string) {
-  const supabase = await createClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase.from('project_images').delete().eq('id', imageId)
   if (error) throw error
+  revalidatePath('/dashboard/portfolio')
   return { success: true }
 }
