@@ -1,82 +1,168 @@
--- Restrict CMS and storage mutations to explicitly-admin users.
--- Run this after 001_initial_schema.sql on existing Supabase projects.
+-- SAFE UPGRADE ONLY
+-- Run this file after 001_initial_schema.sql has already been run.
+-- This file does not CREATE TABLE, DROP TABLE, or recreate any existing relation.
+-- It is safe to run more than once.
 
-CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.profiles
-    WHERE id = auth.uid() AND role = 'admin'
-  );
-$$;
+DO $do$
+BEGIN
+  IF to_regclass('public.profiles') IS NOT NULL THEN
+    EXECUTE $fn$
+      CREATE OR REPLACE FUNCTION public.is_admin()
+      RETURNS BOOLEAN
+      LANGUAGE sql
+      STABLE
+      SECURITY DEFINER
+      SET search_path = public
+      AS $body$
+        SELECT EXISTS (
+          SELECT 1
+          FROM public.profiles
+          WHERE id = auth.uid() AND role = 'admin'
+        );
+      $body$;
+    $fn$;
 
-REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+    EXECUTE 'REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated';
+  END IF;
+END
+$do$;
 
-CREATE OR REPLACE FUNCTION public.increment_project_view(p_project_id UUID)
-RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-  UPDATE public.projects SET view_count = COALESCE(view_count, 0) + 1
-  WHERE id = p_project_id AND status = 'published';
-$$;
+DO $do$
+BEGIN
+  IF to_regclass('public.projects') IS NOT NULL THEN
+    EXECUTE $fn$
+      CREATE OR REPLACE FUNCTION public.increment_project_view(p_project_id UUID)
+      RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $body$
+        UPDATE public.projects
+        SET view_count = COALESCE(view_count, 0) + 1
+        WHERE id = p_project_id AND status = 'published';
+      $body$;
+    $fn$;
+    EXECUTE 'REVOKE ALL ON FUNCTION public.increment_project_view(UUID) FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.increment_project_view(UUID) TO anon, authenticated';
+  END IF;
 
-CREATE OR REPLACE FUNCTION public.increment_service_view(p_service_id UUID)
-RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-  UPDATE public.services SET view_count = COALESCE(view_count, 0) + 1
-  WHERE id = p_service_id AND is_published = true;
-$$;
+  IF to_regclass('public.services') IS NOT NULL THEN
+    EXECUTE $fn$
+      CREATE OR REPLACE FUNCTION public.increment_service_view(p_service_id UUID)
+      RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $body$
+        UPDATE public.services
+        SET view_count = COALESCE(view_count, 0) + 1
+        WHERE id = p_service_id AND is_published = true;
+      $body$;
+    $fn$;
+    EXECUTE 'REVOKE ALL ON FUNCTION public.increment_service_view(UUID) FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.increment_service_view(UUID) TO anon, authenticated';
+  END IF;
 
-CREATE OR REPLACE FUNCTION public.increment_blog_view(p_post_id UUID)
-RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-  UPDATE public.blog_posts SET view_count = COALESCE(view_count, 0) + 1
-  WHERE id = p_post_id AND status = 'published';
-$$;
+  IF to_regclass('public.blog_posts') IS NOT NULL THEN
+    EXECUTE $fn$
+      CREATE OR REPLACE FUNCTION public.increment_blog_view(p_post_id UUID)
+      RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $body$
+        UPDATE public.blog_posts
+        SET view_count = COALESCE(view_count, 0) + 1
+        WHERE id = p_post_id AND status = 'published';
+      $body$;
+    $fn$;
+    EXECUTE 'REVOKE ALL ON FUNCTION public.increment_blog_view(UUID) FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.increment_blog_view(UUID) TO anon, authenticated';
+  END IF;
+END
+$do$;
 
-REVOKE ALL ON FUNCTION public.increment_project_view(UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.increment_service_view(UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.increment_blog_view(UUID) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.increment_project_view(UUID) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.increment_service_view(UUID) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.increment_blog_view(UUID) TO anon, authenticated;
+-- Update only policies that already exist. Missing policies are skipped.
+DO $do$
+DECLARE
+  policy_row RECORD;
+  admin_all_policies TEXT[] := ARRAY[
+    'Admin full access profiles',
+    'Admin write settings',
+    'Admin write social_links',
+    'Admin write statistics',
+    'Admin write categories',
+    'Admin write services',
+    'Admin write service_features',
+    'Admin write service_gallery',
+    'Admin write projects',
+    'Admin write project_images',
+    'Admin write project_technologies',
+    'Admin write project_tags',
+    'Admin write gallery_albums',
+    'Admin write gallery_images',
+    'Admin write activities',
+    'Admin write activity_images',
+    'Admin write skills',
+    'Admin write testimonials',
+    'Admin write blog_categories',
+    'Admin write blog_posts',
+    'Admin write blog_tags',
+    'Admin write blog_post_tags',
+    'Admin write faqs',
+    'Admin update messages',
+    'Admin write navigation',
+    'Admin write footer_links',
+    'Admin write media_library',
+    'Admin write seo_settings',
+    'Admin write technologies',
+    'Admin write value_propositions',
+    'Admin write pricing_plans'
+  ];
+  read_policies TEXT[] := ARRAY['Admin read messages', 'Admin read visitor_logs'];
+BEGIN
+  FOR policy_row IN
+    SELECT schemaname, tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public' AND policyname = ANY(admin_all_policies)
+  LOOP
+    EXECUTE format(
+      'ALTER POLICY %I ON %I.%I USING (public.is_admin()) WITH CHECK (public.is_admin())',
+      policy_row.policyname, policy_row.schemaname, policy_row.tablename
+    );
+  END LOOP;
 
-ALTER POLICY "Admin full access profiles" ON profiles USING (public.is_admin());
-ALTER POLICY "Admin write settings" ON settings USING (public.is_admin());
-ALTER POLICY "Admin write social_links" ON social_links USING (public.is_admin());
-ALTER POLICY "Admin write statistics" ON statistics USING (public.is_admin());
-ALTER POLICY "Admin write categories" ON categories USING (public.is_admin());
-ALTER POLICY "Admin write services" ON services USING (public.is_admin());
-ALTER POLICY "Admin write service_features" ON service_features USING (public.is_admin());
-ALTER POLICY "Admin write service_gallery" ON service_gallery USING (public.is_admin());
-ALTER POLICY "Admin write projects" ON projects USING (public.is_admin());
-ALTER POLICY "Admin write project_images" ON project_images USING (public.is_admin());
-ALTER POLICY "Admin write project_technologies" ON project_technologies USING (public.is_admin());
-ALTER POLICY "Admin write project_tags" ON project_tags USING (public.is_admin());
-ALTER POLICY "Admin write gallery_albums" ON gallery_albums USING (public.is_admin());
-ALTER POLICY "Admin write gallery_images" ON gallery_images USING (public.is_admin());
-ALTER POLICY "Admin write activities" ON activities USING (public.is_admin());
-ALTER POLICY "Admin write activity_images" ON activity_images USING (public.is_admin());
-ALTER POLICY "Admin write skills" ON skills USING (public.is_admin());
-ALTER POLICY "Admin write testimonials" ON testimonials USING (public.is_admin());
-ALTER POLICY "Admin write blog_categories" ON blog_categories USING (public.is_admin());
-ALTER POLICY "Admin write blog_posts" ON blog_posts USING (public.is_admin());
-ALTER POLICY "Admin write blog_tags" ON blog_tags USING (public.is_admin());
-ALTER POLICY "Admin write blog_post_tags" ON blog_post_tags USING (public.is_admin());
-ALTER POLICY "Admin write faqs" ON faqs USING (public.is_admin());
-ALTER POLICY "Admin update messages" ON messages USING (public.is_admin());
-ALTER POLICY "Admin write navigation" ON navigation USING (public.is_admin());
-ALTER POLICY "Admin write footer_links" ON footer_links USING (public.is_admin());
-ALTER POLICY "Admin write media_library" ON media_library USING (public.is_admin());
-ALTER POLICY "Admin write seo_settings" ON seo_settings USING (public.is_admin());
-ALTER POLICY "Admin write technologies" ON technologies USING (public.is_admin());
-ALTER POLICY "Admin write value_propositions" ON value_propositions USING (public.is_admin());
-ALTER POLICY "Admin write pricing_plans" ON pricing_plans USING (public.is_admin());
-ALTER POLICY "Admin read messages" ON messages USING (public.is_admin());
-ALTER POLICY "Admin read visitor_logs" ON visitor_logs USING (public.is_admin());
+  FOR policy_row IN
+    SELECT schemaname, tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public' AND policyname = ANY(read_policies)
+  LOOP
+    EXECUTE format(
+      'ALTER POLICY %I ON %I.%I USING (public.is_admin())',
+      policy_row.policyname, policy_row.schemaname, policy_row.tablename
+    );
+  END LOOP;
+END
+$do$;
 
-ALTER POLICY "Auth upload media" ON storage.objects WITH CHECK (bucket_id = 'media' AND public.is_admin());
-ALTER POLICY "Auth delete media" ON storage.objects USING (bucket_id = 'media' AND public.is_admin());
-ALTER POLICY "Auth upload avatars" ON storage.objects WITH CHECK (bucket_id = 'avatars' AND public.is_admin());
+-- Storage policies live in the storage schema and are also changed only when present.
+DO $do$
+DECLARE
+  policy_row RECORD;
+BEGIN
+  FOR policy_row IN
+    SELECT schemaname, tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'storage'
+      AND policyname IN ('Auth upload media', 'Auth upload avatars')
+  LOOP
+    EXECUTE format(
+      'ALTER POLICY %I ON %I.%I WITH CHECK (bucket_id = %L AND public.is_admin())',
+      policy_row.policyname,
+      policy_row.schemaname,
+      policy_row.tablename,
+      CASE policy_row.policyname WHEN 'Auth upload media' THEN 'media' ELSE 'avatars' END
+    );
+  END LOOP;
+
+  FOR policy_row IN
+    SELECT schemaname, tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'storage' AND policyname = 'Auth delete media'
+  LOOP
+    EXECUTE format(
+      'ALTER POLICY %I ON %I.%I USING (bucket_id = ''media'' AND public.is_admin())',
+      policy_row.policyname, policy_row.schemaname, policy_row.tablename
+    );
+  END LOOP;
+END
+$do$;
