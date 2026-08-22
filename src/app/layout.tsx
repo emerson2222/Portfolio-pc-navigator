@@ -13,6 +13,11 @@ export const metadata: Metadata = {
     siteName: 'PC Navigator',
   },
   twitter: { card: 'summary_large_image' },
+  icons: {
+    icon: '/brand/pc-navigator-mark.svg',
+    shortcut: '/brand/pc-navigator-mark.svg',
+    apple: '/brand/pc-navigator-mark.svg',
+  },
   robots: { index: true, follow: true },
 }
 

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Facebook, Linkedin, Twitter, Instagram, MessageCircle, Mail, Phone, MapPin, ArrowRight } from 'lucide-react'
+import BrandLogo from '@/components/brand/BrandLogo'
 
 const SOCIAL_ICONS: Record<string, any> = {
   Facebook, LinkedIn: Linkedin, Twitter, Instagram, WhatsApp: MessageCircle
@@ -31,12 +32,7 @@ export default function Footer({ settings, footerLinks, socialLinks }: FooterPro
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
-                PC
-              </div>
-              <span className="font-display font-bold text-white text-lg">{siteName}</span>
-            </Link>
+            <BrandLogo siteName={siteName} dark className="mb-5" />
             <p className="text-gray-400 text-sm leading-relaxed mb-6">{footerAbout}</p>
             {/* Social links */}
             <div className="flex gap-3">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -43,8 +44,8 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 items-center justify-center text-white font-bold text-2xl shadow-xl mb-4">
-            PC
+          <div className="inline-flex w-16 h-16 rounded-2xl bg-white items-center justify-center shadow-xl mb-4 ring-1 ring-slate-200">
+            <Image src="/brand/pc-navigator-mark.svg" alt="PC Navigator" width={50} height={50} priority />
           </div>
           <h1 className="font-display text-2xl font-bold text-gray-900">PC Navigator</h1>
           <p className="text-gray-500 text-sm mt-1">Sign in to your dashboard</p>

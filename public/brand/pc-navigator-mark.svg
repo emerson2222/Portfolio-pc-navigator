@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">PC Navigator mark</title>
+  <desc id="desc">A blue and violet compass with a forward navigation arrow and cyan digital nodes.</desc>
+  <defs>
+    <linearGradient id="ring" x1="90" y1="90" x2="422" y2="422" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#155EEF"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="172" y1="146" x2="344" y2="366" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#155EEF"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#ring)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="256" r="170" stroke-width="28"/>
+    <path d="M256 42 285 106 256 94 227 106 256 42Z" fill="url(#ring)" stroke="none"/>
+    <path d="M470 256 406 285 418 256 406 227 470 256Z" fill="url(#ring)" stroke="none"/>
+    <path d="M256 470 227 406 256 418 285 406 256 470Z" fill="url(#ring)" stroke="none"/>
+    <path d="M42 256 106 227 94 256 106 285 42 256Z" fill="url(#ring)" stroke="none"/>
+  </g>
+  <circle cx="256" cy="256" r="132" fill="#ffffff"/>
+  <path d="M256 118 360 356 256 313 152 356 256 118Z" fill="url(#arrow)"/>
+  <path d="M256 118V313" stroke="#ffffff" stroke-width="5" opacity=".9"/>
+  <g fill="#14C8D4">
+    <rect x="228" y="350" width="18" height="18" rx="4"/>
+    <rect x="266" y="350" width="18" height="18" rx="4"/>
+    <rect x="228" y="382" width="18" height="18" rx="4"/>
+    <rect x="266" y="382" width="18" height="18" rx="4"/>
+    <rect x="247" y="414" width="18" height="18" rx="4"/>
+  </g>
+</svg>

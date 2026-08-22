@@ -9,6 +9,7 @@ import {
   Eye, FileText, HardDrive, ChevronDown, Star, BookOpen
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import BrandLogo from '@/components/brand/BrandLogo'
 
 const NAV_SECTIONS = [
   {
@@ -52,12 +53,7 @@ export default function DashboardSidebar() {
     <aside className="w-64 bg-white border-r border-gray-100 flex flex-col h-full overflow-y-auto shrink-0 shadow-sm">
       {/* Logo */}
       <div className="p-5 border-b border-gray-100">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
-            PC
-          </div>
-          <span className="font-display font-bold text-gray-900">PC Navigator</span>
-        </Link>
+        <BrandLogo siteName="PC Navigator" compact />
       </div>
 
       {/* Navigation */}
