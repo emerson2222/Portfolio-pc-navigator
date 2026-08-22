@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Save, Camera } from 'lucide-react'
+import { Save, Camera, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { getInitials } from '@/lib/utils'
 import type { Profile } from '@/types'
@@ -11,6 +12,7 @@ import type { Profile } from '@/types'
 interface ProfileContentProps { profile: Profile | null }
 
 export default function ProfileContent({ profile }: ProfileContentProps) {
+  const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [changingPwd, setChangingPwd] = useState(false)
 
@@ -33,12 +35,14 @@ export default function ProfileContent({ profile }: ProfileContentProps) {
       const { error } = await supabase.from('profiles').update(data).eq('id', profile!.id)
       if (error) throw error
       toast.success('Profile updated!')
+      router.refresh()
     } catch (e: any) { toast.error(e.message) }
     finally { setSaving(false) }
   }
 
   const changePassword = async (data: { password: string; confirm: string }) => {
     if (data.password !== data.confirm) { toast.error('Passwords do not match'); return }
+    if (data.password.length < 6) { toast.error('Password must be at least 6 characters'); return }
     setChangingPwd(true)
     const supabase = createClient()
     try {
@@ -66,7 +70,7 @@ export default function ProfileContent({ profile }: ProfileContentProps) {
                 {getInitials(profile?.full_name || profile?.email || 'A')}
               </div>
             )}
-            <button type="button" className="absolute -bottom-1 -right-1 w-7 h-7 bg-blue-600 rounded-full flex items-center justify-center text-white hover:bg-blue-700 transition-colors shadow-md">
+            <button type="button" onClick={() => document.getElementById('avatar-url')?.focus()} aria-label="Edit avatar URL" className="absolute -bottom-1 -right-1 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white hover:bg-blue-700 active:scale-95 transition-all shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30">
               <Camera className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -79,7 +83,7 @@ export default function ProfileContent({ profile }: ProfileContentProps) {
 
         <div>
           <label className="text-sm font-medium text-gray-700 mb-1.5 block">Avatar URL</label>
-          <input {...register('avatar_url')} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300" placeholder="https://..." />
+          <input id="avatar-url" {...register('avatar_url')} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300" placeholder="https://..." />
         </div>
 
         <div>
@@ -103,9 +107,9 @@ export default function ProfileContent({ profile }: ProfileContentProps) {
           </div>
         </div>
 
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg transition-all disabled:opacity-60">
-          <Save className="w-4 h-4" />
-          {saving ? 'Saving...' : 'Save Profile'}
+        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-60">
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {saving ? 'Saving profile...' : 'Save Profile'}
         </button>
       </form>
 
@@ -120,8 +124,9 @@ export default function ProfileContent({ profile }: ProfileContentProps) {
           <label className="text-sm font-medium text-gray-700 mb-1.5 block">Confirm Password</label>
           <input {...regPwd('confirm')} type="password" className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300" />
         </div>
-        <button type="submit" disabled={changingPwd} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 transition-colors disabled:opacity-60">
-          {changingPwd ? 'Updating...' : 'Update Password'}
+        <button type="submit" disabled={changingPwd} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-60">
+          {changingPwd && <Loader2 className="w-4 h-4 animate-spin" />}
+          {changingPwd ? 'Updating password...' : 'Update Password'}
         </button>
       </form>
     </div>

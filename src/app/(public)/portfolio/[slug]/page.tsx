@@ -34,12 +34,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
     <div className="pt-24 pb-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-gray-500 mb-8">
+        <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-gray-500 sm:mb-8">
           <Link href="/portfolio" className="flex items-center gap-1.5 hover:text-blue-600 transition-colors">
             <ArrowLeft className="w-4 h-4" /> Portfolio
           </Link>
           <span>/</span>
-          <span className="text-gray-900 font-medium">{project.title}</span>
+          <span className="min-w-0 max-w-full truncate text-gray-900 font-medium">{project.title}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -117,18 +117,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
               <div className="space-y-2 mt-5">
                 {project.live_url && (
                   <a href={project.live_url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white text-sm font-semibold hover:shadow-lg transition-all">
+                    className="flex min-h-11 items-center justify-center gap-2 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white text-sm font-semibold hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30">
                     <Globe className="w-4 h-4" /> View Live Project
                   </a>
                 )}
                 {project.github_url && (
                   <a href={project.github_url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors">
+                    className="flex min-h-11 items-center justify-center gap-2 w-full py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20">
                     <Github className="w-4 h-4" /> View on GitHub
                   </a>
                 )}
                 <Link href="/contact"
-                  className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-gray-50 text-gray-700 text-sm font-medium hover:bg-gray-100 transition-colors">
+                  className="flex min-h-11 items-center justify-center gap-2 w-full py-3 rounded-xl bg-gray-50 text-gray-700 text-sm font-medium hover:bg-gray-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20">
                   Request Similar Project
                 </Link>
               </div>

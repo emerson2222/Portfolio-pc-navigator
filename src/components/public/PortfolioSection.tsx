@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { ArrowRight, ExternalLink, Calendar } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import type { Project, Category } from '@/types'
@@ -34,7 +35,8 @@ export default function PortfolioSection({ projects, categories }: PortfolioSect
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setActiveFilter('all')}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              aria-pressed={activeFilter === 'all'}
+              className={`min-h-10 px-4 py-2 rounded-xl text-sm font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 activeFilter === 'all'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
                   : 'bg-white border border-gray-200 text-gray-600 hover:border-blue-300'
@@ -46,7 +48,8 @@ export default function PortfolioSection({ projects, categories }: PortfolioSect
               <button
                 key={cat.id}
                 onClick={() => setActiveFilter(cat.slug)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                aria-pressed={activeFilter === cat.slug}
+                className={`min-h-10 px-4 py-2 rounded-xl text-sm font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   activeFilter === cat.slug
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
                     : 'bg-white border border-gray-200 text-gray-600 hover:border-blue-300'
@@ -69,11 +72,12 @@ export default function PortfolioSection({ projects, categories }: PortfolioSect
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.3, delay: i * 0.05 }}
               >
-                <Link
+                <RouteLoadingLink
                   href={`/portfolio/${project.slug}`}
+                  ariaLabel={`View project: ${project.title}`}
                   className="group block rounded-2xl overflow-hidden bg-white border border-gray-100 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 >
-                  <div className="relative h-48 bg-gray-100 overflow-hidden">
+                  <div className="relative aspect-[4/3] sm:aspect-[5/4] bg-gray-100 overflow-hidden">
                     {project.thumbnail ? (
                       <Image
                         src={project.thumbnail}
@@ -105,7 +109,7 @@ export default function PortfolioSection({ projects, categories }: PortfolioSect
                       </div>
                     )}
                   </div>
-                </Link>
+                </RouteLoadingLink>
               </motion.div>
             ))}
           </AnimatePresence>

@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { ExternalLink, Calendar, ArrowRight, ArrowLeft } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import type { Project, Category } from '@/types'
@@ -19,25 +20,26 @@ export default function PortfolioContent({ projects, categories, total, page, cu
   const totalPages = Math.ceil(total / 12)
 
   return (
-    <div className="pt-24 pb-16">
+    <div className="pt-24 pb-12 sm:pb-16 md:pt-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-12">
           <p className="text-blue-600 font-semibold text-sm tracking-wider uppercase mb-2">Portfolio</p>
-          <h1 className="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">My Work</h1>
+          <h1 className="font-display text-3xl leading-tight sm:text-4xl md:text-5xl font-bold text-gray-900 mb-4">My Work</h1>
           <p className="text-gray-500 max-w-xl mx-auto">Projects and services I've completed for clients across various industries.</p>
         </div>
 
         {/* Category filters */}
-        <div className="flex flex-wrap gap-2 justify-center mb-10">
-          <Link href="/portfolio" className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${!currentCategory ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white border border-gray-200 text-gray-600 hover:border-blue-300'}`}>
+        <div className="-mx-4 mb-8 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mb-10 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0">
+                      <Link href="/portfolio" className={`min-h-11 shrink-0 px-5 py-2.5 rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 ${!currentCategory ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white border border-gray-200 text-gray-600 hover:border-blue-300'}`}>
+
             All ({total})
           </Link>
           {categories.map(cat => (
             <Link
               key={cat.id}
               href={`/portfolio?category=${cat.slug}`}
-              className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${currentCategory === cat.slug ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white border border-gray-200 text-gray-600 hover:border-blue-300'}`}
+              className={`min-h-11 shrink-0 px-5 py-2.5 rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 ${currentCategory === cat.slug ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'bg-white border border-gray-200 text-gray-600 hover:border-blue-300'}`}
             >
               {cat.name}
             </Link>
@@ -59,8 +61,9 @@ export default function PortfolioContent({ projects, categories, total, page, cu
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
               >
-                <Link
+                <RouteLoadingLink
                   href={`/portfolio/${project.slug}`}
+                  ariaLabel={`View project: ${project.title}`}
                   className="group block rounded-2xl overflow-hidden bg-white border border-gray-100 hover:shadow-xl hover:border-blue-100 transition-all duration-300 hover:-translate-y-1"
                 >
                   <div className="relative h-56 bg-gray-100 overflow-hidden">
@@ -103,7 +106,7 @@ export default function PortfolioContent({ projects, categories, total, page, cu
                       )}
                     </div>
                   </div>
-                </Link>
+                </RouteLoadingLink>
               </motion.div>
             ))}
           </div>
@@ -111,17 +114,17 @@ export default function PortfolioContent({ projects, categories, total, page, cu
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 mt-12">
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-10 sm:mt-12">
             {page > 1 && (
               <Link href={`/portfolio?page=${page - 1}${currentCategory ? `&category=${currentCategory}` : ''}`}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors text-sm font-medium">
+                className="min-h-11 flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors text-sm font-medium focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20">
                 <ArrowLeft className="w-4 h-4" /> Previous
               </Link>
             )}
             <span className="text-sm text-gray-500">Page {page} of {totalPages}</span>
             {page < totalPages && (
               <Link href={`/portfolio?page=${page + 1}${currentCategory ? `&category=${currentCategory}` : ''}`}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors text-sm font-medium">
+                className="min-h-11 flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors text-sm font-medium focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20">
                 Next <ArrowRight className="w-4 h-4" />
               </Link>
             )}

@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { Save, X, Upload, Plus, Globe, Github, Video } from 'lucide-react'
+import { Save, X, Upload, Plus, Globe, Github, Video, Loader2 } from 'lucide-react'
 import { createProject, updateProject } from '@/lib/actions/projects'
 import { slugify } from '@/lib/utils'
 import MediaPickerModal from './MediaPickerModal'
@@ -140,7 +140,7 @@ export default function ProjectForm({ project, categories }: ProjectFormProps) {
 
       {activeTab === 'seo' && <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5 max-w-2xl"><h2 className="font-semibold text-gray-900 border-b border-gray-100 pb-3">SEO settings</h2><div><label className="block text-sm font-medium text-gray-700 mb-1.5">SEO title</label><input {...register('seo_title')} className={inputClass} placeholder={title || 'Project title for search engines'} /></div><div><label className="block text-sm font-medium text-gray-700 mb-1.5">SEO description</label><textarea {...register('seo_description')} rows={5} className={`${inputClass} resize-none`} placeholder="A concise description for search results" /></div></section>}
 
-      <div className="flex gap-3"><button disabled={loading} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold disabled:opacity-60"><Save className="w-4 h-4" />{loading ? 'Saving...' : project ? 'Update Project' : 'Create Project'}</button><button type="button" onClick={() => router.push('/dashboard/portfolio')} className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600">Cancel</button></div>
+      <div className="flex flex-col-reverse sm:flex-row gap-3"><button disabled={loading} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold active:scale-[0.98] transition-all disabled:opacity-60">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{loading ? 'Saving project...' : project ? 'Update Project' : 'Create Project'}</button><button type="button" onClick={() => router.push('/dashboard/portfolio')} className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600">Cancel</button></div>
       {showMediaPicker && <MediaPickerModal onSelect={url => { if (mediaTarget === 'thumbnail') setValue('thumbnail', url); else addUnique(url, setImages); setShowMediaPicker(false) }} onClose={() => setShowMediaPicker(false)} />}
     </form>
   )

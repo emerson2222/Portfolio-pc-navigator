@@ -4,9 +4,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { MoreVertical, Edit, Trash2, Eye, Star, ExternalLink, Search, Filter } from 'lucide-react'
+import { MoreVertical, Edit, Trash2, Eye, Star, ExternalLink, Search, Filter, Loader2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { deleteProject, updateProject } from '@/lib/actions/projects'
+import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { toast } from 'sonner'
 import type { Project, Category } from '@/types'
 
@@ -28,6 +29,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
   const searchParams = useSearchParams()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [toggling, setToggling] = useState<string | null>(null)
   const [search, setSearch] = useState(searchParams.get('search') || '')
 
   function applyFilter(key: string, value: string) {
@@ -53,12 +55,15 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
   }
 
   async function handleToggleFeatured(project: Project) {
+    setToggling(project.id)
     try {
       await updateProject(project.id, { is_featured: !project.is_featured })
       toast.success(project.is_featured ? 'Removed from featured' : 'Added to featured')
       router.refresh()
     } catch {
       toast.error('Failed to update')
+    } finally {
+      setToggling(null)
     }
   }
 
@@ -83,7 +88,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full min-w-[760px]">
           <thead>
             <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
               <th className="text-left px-5 py-3 font-medium">Project</th>
@@ -148,7 +153,9 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                   <div className="relative">
                     <button
                       onClick={() => setOpenMenu(openMenu === project.id ? null : project.id)}
-                      className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                      aria-label={`Actions for ${project.title}`}
+                      aria-expanded={openMenu === project.id}
+                      className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </button>
@@ -157,15 +164,16 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                         <Link href={`/portfolio/${project.slug}`} target="_blank" className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                           <Eye className="w-4 h-4 text-gray-400" /> View
                         </Link>
-                        <Link href={`/dashboard/portfolio/${project.id}/edit`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                        <RouteLoadingLink href={`/dashboard/portfolio/${project.id}/edit`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" ariaLabel={`Edit ${project.title}`}>
                           <Edit className="w-4 h-4 text-gray-400" /> Edit
-                        </Link>
+                        </RouteLoadingLink>
                         <button
                           onClick={() => handleToggleFeatured(project)}
-                          className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                          disabled={toggling === project.id}
+                          className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-60"
                         >
-                          <Star className="w-4 h-4 text-gray-400" />
-                          {project.is_featured ? 'Unfeature' : 'Feature'}
+                          {toggling === project.id ? <Loader2 className="w-4 h-4 text-gray-400 animate-spin" /> : <Star className="w-4 h-4 text-gray-400" />}
+                          {toggling === project.id ? 'Updating...' : project.is_featured ? 'Unfeature' : 'Feature'}
                         </button>
                         <div className="h-px bg-gray-100 my-1" />
                         <button
@@ -173,7 +181,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                           disabled={deleting === project.id}
                           className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          {deleting === project.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                           {deleting === project.id ? 'Deleting...' : 'Delete'}
                         </button>
                       </div>
