@@ -1,7 +1,8 @@
 'use client'
 
 import Link, { type LinkProps } from 'next/link'
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -13,18 +14,63 @@ interface RouteLoadingLinkProps extends LinkProps {
   loadingLabel?: string
 }
 
+function getTargetPath(href: RouteLoadingLinkProps['href']) {
+  if (typeof href !== 'string') return null
+  try {
+    return new URL(href, window.location.origin).pathname
+  } catch {
+    return href.split(/[?#]/)[0]
+  }
+}
+
 export default function RouteLoadingLink({ children, className, ariaLabel, onClick, target, loadingLabel = 'Opening…', ...props }: RouteLoadingLinkProps) {
+  const pathname = usePathname()
   const [pending, setPending] = useState(false)
+  const [pendingPath, setPendingPath] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!pending) return
+
+    const handleAnotherNavigation = (event: Event) => {
+      const navigation = event as CustomEvent<string>
+      if (navigation.detail !== pendingPath) setPending(false)
+    }
+    const handleTimeout = () => setPending(false)
+
+    window.addEventListener('pcn:navigation-start', handleAnotherNavigation)
+    const timeoutId = window.setTimeout(handleTimeout, 15000)
+    return () => {
+      window.removeEventListener('pcn:navigation-start', handleAnotherNavigation)
+      window.clearTimeout(timeoutId)
+    }
+  }, [pending, pendingPath])
+
+  useEffect(() => {
+    if (pending && pendingPath && pathname === pendingPath) {
+      setPending(false)
+      setPendingPath(null)
+    }
+  }, [pathname, pending, pendingPath])
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (pending && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && target !== '_blank') {
-      event.preventDefault()
-      return
-    }
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || target === '_blank') {
       onClick?.(event)
       return
     }
+    if (pending) {
+      event.preventDefault()
+      return
+    }
+
+    const targetPath = getTargetPath(props.href)
+    if (!targetPath || targetPath === pathname) {
+      onClick?.(event)
+      return
+    }
+
+    event.currentTarget.setAttribute('aria-busy', 'true')
+    window.dispatchEvent(new CustomEvent('pcn:navigation-start', { detail: targetPath }))
+    setPendingPath(targetPath)
     setPending(true)
     onClick?.(event)
   }

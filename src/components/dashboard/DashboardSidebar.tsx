@@ -107,7 +107,7 @@ export default function DashboardSidebar({ mobileOpen = false, onClose }: Dashbo
   return (
     <>
       <div className={cn('fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] transition-opacity md:hidden', mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0')} onClick={onClose} aria-hidden="true" />
-      <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] flex-col bg-white shadow-2xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:translate-x-0 md:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
+      <aside className={cn('fixed inset-y-0 left-0 z-50 flex h-screen w-[min(19rem,88vw)] shrink-0 flex-col overflow-hidden bg-white shadow-2xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:translate-x-0 md:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
         {nav}
       </aside>
     </>
