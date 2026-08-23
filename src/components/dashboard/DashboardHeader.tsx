@@ -33,9 +33,9 @@ export default function DashboardHeader({ user, onMenuClick }: DashboardHeaderPr
   }
 
   return (
-    <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 sm:px-6">
+    <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <button type="button" onClick={onMenuClick} aria-label="Open dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:hidden">
+        <button type="button" onClick={onMenuClick} aria-label="Open dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:hidden">
           <Menu className="h-5 w-5" />
         </button>
         <div className="relative hidden md:block">
@@ -45,13 +45,15 @@ export default function DashboardHeader({ user, onMenuClick }: DashboardHeaderPr
         <p className="truncate text-sm font-semibold text-gray-800 md:hidden">Admin dashboard</p>
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-3">
+      <div className="flex items-center gap-1 md:gap-3"
+>
         <button type="button" aria-label="Notifications" className="relative rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
           <Bell className="h-5 w-5" />
           <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
         </button>
 
-        <Link href="/" target="_blank" className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex">
+        <Link href="/" target="_blank" className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:flex"
+>
           <ExternalLink className="h-4 w-4" />
           View Site
         </Link>

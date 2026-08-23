@@ -56,14 +56,14 @@ export default function DashboardSidebar({ mobileOpen = false, onClose }: Dashbo
 
   const nav = (
     <>
-      <div className="flex items-center justify-between border-b border-gray-100 p-4 sm:p-5">
+      <div className="flex items-center justify-between border-b border-gray-100 p-4 md:p-5">
         <BrandLogo siteName="PC Navigator" compact />
-        <button type="button" onClick={onClose} aria-label="Close dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:hidden">
+        <button type="button" onClick={onClose} aria-label="Close dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:hidden">
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto p-3 sm:p-4" aria-label="Dashboard navigation">
+      <nav className="flex-1 space-y-6 overflow-y-auto p-3 md:p-4" aria-label="Dashboard navigation">
         {NAV_SECTIONS.map(section => (
           <div key={section.title}>
             <p className="mb-2 px-3 text-xs font-semibold tracking-wider text-gray-400">{section.title}</p>
@@ -94,7 +94,7 @@ export default function DashboardSidebar({ mobileOpen = false, onClose }: Dashbo
         ))}
       </nav>
 
-      <div className="p-3 sm:p-4">
+      <div className="p-3 md:p-4">
         <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 p-4 text-white">
           <div className="mb-2 flex items-center gap-2"><Star className="h-4 w-4 fill-yellow-300 text-yellow-300" /><span className="text-sm font-semibold">Upgrade Your Plan</span></div>
           <p className="mb-3 text-xs text-blue-100">Unlock more features and grow your business.</p>
@@ -106,8 +106,8 @@ export default function DashboardSidebar({ mobileOpen = false, onClose }: Dashbo
 
   return (
     <>
-      <div className={cn('fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] transition-opacity lg:hidden', mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0')} onClick={onClose} aria-hidden="true" />
-      <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] flex-col bg-white shadow-2xl transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-64 lg:translate-x-0 lg:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
+      <div className={cn('fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] transition-opacity md:hidden', mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0')} onClick={onClose} aria-hidden="true" />
+      <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] flex-col bg-white shadow-2xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:translate-x-0 md:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
         {nav}
       </aside>
     </>
