@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { Menu, Search, Bell, ChevronDown, LogOut, User, Settings, ExternalLink, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'

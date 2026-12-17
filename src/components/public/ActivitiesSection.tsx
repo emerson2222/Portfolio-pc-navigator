@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { ArrowRight, ShieldCheck, Clock, DollarSign, Headphones, Star } from 'lucide-react'
 import { timeAgo } from '@/lib/utils'

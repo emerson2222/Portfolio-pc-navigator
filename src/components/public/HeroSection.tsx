@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { ArrowRight, Facebook, Linkedin, Twitter, Instagram, MessageCircle } from 'lucide-react'
 import type { Statistic, SocialLink } from '@/types'
@@ -18,7 +18,7 @@ interface HeroProps {
 
 export default function HeroSection({ settings, statistics, socialLinks }: HeroProps) {
   const greeting = settings.hero_greeting || 'Hello, I\'m'
-  const name = settings.hero_name || 'Emerson Ndizeye'
+  const name = settings.hero_name || settings.site_name || ''
   const title = settings.hero_title || 'Technology Solutions & Creative Services 🚀'
   const description = settings.hero_description || ''
   const ctaPrimary = settings.hero_cta_primary || 'View My Work'

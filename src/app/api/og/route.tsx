@@ -6,6 +6,7 @@ export const runtime = 'edge'
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const title = searchParams.get('title') || 'PC Navigator'
+  const site = (searchParams.get('site') || 'PC Navigator').slice(0, 40)
   const description = searchParams.get('description') || 'Technology Solutions & Creative Services'
 
   return new ImageResponse(
@@ -30,8 +31,8 @@ export async function GET(req: NextRequest) {
             background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: 'white', fontSize: '20px', fontWeight: 'bold',
-          }}>PC</div>
-          <span style={{ fontSize: '24px', fontWeight: 'bold', color: '#111827' }}>PC Navigator</span>
+          }}>{site.split(' ').map(word => word[0]).join('').slice(0, 2).toUpperCase()}</div>
+          <span style={{ fontSize: '24px', fontWeight: 'bold', color: '#111827' }}>{site}</span>
         </div>
 
         <h1 style={{ fontSize: '56px', fontWeight: '800', color: '#111827', margin: '0 0 20px', lineHeight: 1.2, maxWidth: '900px' }}>{title}</h1>
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           borderTop: '1px solid #e5e7eb', paddingTop: '24px',
         }}>
-          <span style={{ color: '#9ca3af', fontSize: '18px' }}>pcnavigator.com</span>
+          <span style={{ color: '#9ca3af', fontSize: '18px' }}>{new URL(req.url).host}</span>
           <div style={{
             background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
             color: 'white', padding: '10px 24px', borderRadius: '50px', fontSize: '16px', fontWeight: '600'

@@ -1,19 +1,20 @@
 'use server'
 
+import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import type { Activity, BlogPost, Message } from '@/types'
-import { requireAdmin } from '@/lib/auth'
+import { requireUser } from '@/lib/auth'
 import { z } from 'zod'
 
 // ---- ACTIVITIES ----
-export async function getActivities(options?: { limit?: number; page?: number; category?: string; featured?: boolean }) {
-  const supabase = await createClient()
+export async function getActivities(ownerId: string, options?: { limit?: number; page?: number; category?: string; featured?: boolean }) {
+  const supabase = createPublicClient()
   const { limit = 10, page = 1, category, featured } = options ?? {}
 
   let query = supabase
     .from('activities')
-    .select(`*, category:categories(*), images:activity_images(*)`, { count: 'exact' })
+    .select(`*, category:categories(*), images:activity_images(*)`, { count: 'exact' }).eq('owner_id', ownerId)
     .eq('visibility', 'public')
     .order('activity_date', { ascending: false })
 
@@ -28,11 +29,11 @@ export async function getActivities(options?: { limit?: number; page?: number; c
   return { data: data ?? [], count: count ?? 0, page, pageSize: limit }
 }
 
-export async function getRecentActivities(limit = 5) {
-  const supabase = await createClient()
+export async function getRecentActivities(ownerId: string, limit = 5) {
+  const supabase = createPublicClient()
   const { data } = await supabase
     .from('activities')
-    .select(`*, category:categories(*), images:activity_images(*)`)
+    .select(`*, category:categories(*), images:activity_images(*)`).eq('owner_id', ownerId)
     .eq('visibility', 'public')
     .order('activity_date', { ascending: false })
     .limit(limit)
@@ -40,10 +41,10 @@ export async function getRecentActivities(limit = 5) {
 }
 
 export async function getActivityById(id: string): Promise<Activity | null> {
-  const { supabase } = await requireAdmin()
+  const { supabase, user } = await requireUser()
   const { data, error } = await supabase
     .from('activities')
-    .select(`*, category:categories(*), images:activity_images(*)`)
+    .select(`*, category:categories(*), images:activity_images(*)`).eq('owner_id', user.id)
     .eq('id', id)
     .single()
 
@@ -52,7 +53,7 @@ export async function getActivityById(id: string): Promise<Activity | null> {
 }
 
 export async function createActivity(activityData: Partial<Activity>, imageUrls: string[]) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase.from('activities').insert(activityData).select().single()
   if (error) throw error
@@ -64,13 +65,12 @@ export async function createActivity(activityData: Partial<Activity>, imageUrls:
     if (imageError) throw imageError
   }
 
-  revalidatePath('/activities')
-  revalidatePath('/dashboard/activities')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function updateActivity(id: string, updates: Partial<Activity>, imageUrls?: string[]) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase.from('activities').update(updates).eq('id', id).select().single()
   if (error) throw error
@@ -86,29 +86,28 @@ export async function updateActivity(id: string, updates: Partial<Activity>, ima
     }
   }
 
-  revalidatePath('/activities')
-  revalidatePath('/dashboard/activities')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function deleteActivity(id: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
 
   const { error } = await supabase.from('activities').delete().eq('id', id)
   if (error) throw error
 
-  revalidatePath('/activities')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
 // ---- BLOG ----
-export async function getBlogPosts(options?: { limit?: number; page?: number; category?: string; featured?: boolean; search?: string }) {
-  const supabase = await createClient()
+export async function getBlogPosts(ownerId: string, options?: { limit?: number; page?: number; category?: string; featured?: boolean; search?: string }) {
+  const supabase = createPublicClient()
   const { limit = 9, page = 1, category, featured, search } = options ?? {}
 
   let query = supabase
     .from('blog_posts')
-    .select(`*, category:blog_categories(*), author:profiles(*)`, { count: 'exact' })
+    .select(`*, category:blog_categories(*), author:profiles!blog_posts_author_id_fkey(*)`, { count: 'exact' }).eq('owner_id', ownerId)
     .eq('status', 'published')
     .order('published_at', { ascending: false })
 
@@ -124,11 +123,11 @@ export async function getBlogPosts(options?: { limit?: number; page?: number; ca
   return { data: data ?? [], count: count ?? 0, page, pageSize: limit }
 }
 
-export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-  const supabase = await createClient()
+export async function getBlogPostBySlug(ownerId: string, slug: string): Promise<BlogPost | null> {
+  const supabase = createPublicClient()
   const { data, error } = await supabase
     .from('blog_posts')
-    .select(`*, category:blog_categories(*), author:profiles(*)`)
+    .select(`*, category:blog_categories(*), author:profiles!blog_posts_author_id_fkey(*)`).eq('owner_id', ownerId)
     .eq('slug', slug)
     .eq('status', 'published')
     .single()
@@ -139,17 +138,17 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
 }
 
 export async function getBlogCategories() {
-  const { supabase } = await requireAdmin()
-  const { data, error } = await supabase.from('blog_categories').select('*').eq('is_active', true).order('sort_order')
+  const { supabase, user } = await requireUser()
+  const { data, error } = await supabase.from('blog_categories').select('*').eq('owner_id', user.id).eq('is_active', true).order('sort_order')
   if (error) throw error
   return data ?? []
 }
 
 export async function getBlogPostById(id: string): Promise<BlogPost | null> {
-  const { supabase } = await requireAdmin()
+  const { supabase, user } = await requireUser()
   const { data, error } = await supabase
     .from('blog_posts')
-    .select(`*, category:blog_categories(*)`)
+    .select(`*, category:blog_categories(*)`).eq('owner_id', user.id)
     .eq('id', id)
     .single()
 
@@ -158,7 +157,7 @@ export async function getBlogPostById(id: string): Promise<BlogPost | null> {
 }
 
 export async function createBlogPost(postData: Partial<BlogPost>) {
-  const { supabase, user } = await requireAdmin()
+  const { supabase, user } = await requireUser()
 
   const payload = { ...postData, author_id: user.id }
   if (payload.status === 'published' && !payload.published_at) {
@@ -168,13 +167,12 @@ export async function createBlogPost(postData: Partial<BlogPost>) {
   const { data, error } = await supabase.from('blog_posts').insert(payload).select().single()
   if (error) throw error
 
-  revalidatePath('/blog')
-  revalidatePath('/dashboard/blog')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function updateBlogPost(id: string, updates: Partial<BlogPost>) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
 
   if (updates.status === 'published' && !updates.published_at) {
     updates.published_at = new Date().toISOString()
@@ -183,17 +181,17 @@ export async function updateBlogPost(id: string, updates: Partial<BlogPost>) {
   const { data, error } = await supabase.from('blog_posts').update(updates).eq('id', id).select().single()
   if (error) throw error
 
-  revalidatePath('/blog')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function deleteBlogPost(id: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
 
   const { error } = await supabase.from('blog_posts').delete().eq('id', id)
   if (error) throw error
 
-  revalidatePath('/blog')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
@@ -207,7 +205,7 @@ const contactSchema = z.object({
   service_interest: z.string().trim().max(120).optional(),
 })
 
-export async function submitContactForm(formData: {
+export async function submitContactForm(ownerId: string, formData: {
   name: string
   email: string
   phone?: string
@@ -218,18 +216,18 @@ export async function submitContactForm(formData: {
   const parsed = contactSchema.safeParse(formData)
   if (!parsed.success) throw new Error('Please check the contact form fields and try again.')
   const supabase = await createClient()
-  const { error } = await supabase.from('messages').insert(parsed.data)
+  const { error } = await supabase.from('messages').insert({ ...parsed.data, owner_id: ownerId })
   if (error) throw error
   return { success: true }
 }
 
 export async function getMessages(options?: { status?: string; limit?: number; page?: number }) {
-  const { supabase } = await requireAdmin()
+  const { supabase, user } = await requireUser()
   const { status, limit = 20, page = 1 } = options ?? {}
 
   let query = supabase
     .from('messages')
-    .select('*', { count: 'exact' })
+    .select('*', { count: 'exact' }).eq('owner_id', user.id)
     .order('created_at', { ascending: false })
 
   if (status) query = query.eq('status', status)
@@ -243,27 +241,27 @@ export async function getMessages(options?: { status?: string; limit?: number; p
 }
 
 export async function updateMessageStatus(id: string, status: Message['status']) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error } = await supabase.from('messages').update({ status }).eq('id', id)
   if (error) throw error
-  revalidatePath('/dashboard/messages')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
 export async function deleteMessage(id: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error } = await supabase.from('messages').delete().eq('id', id)
   if (error) throw error
-  revalidatePath('/dashboard/messages')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
 // ---- TESTIMONIALS ----
-export async function getTestimonials(featured = false) {
-  const supabase = await createClient()
+export async function getTestimonials(ownerId: string, featured = false) {
+  const supabase = createPublicClient()
   let query = supabase
     .from('testimonials')
-    .select('*')
+    .select('*').eq('owner_id', ownerId)
     .eq('is_published', true)
     .order('sort_order')
 
@@ -273,14 +271,14 @@ export async function getTestimonials(featured = false) {
 }
 
 // ---- SEARCH ----
-export async function globalSearch(query: string) {
-  const supabase = await createClient()
+export async function globalSearch(ownerId: string, query: string) {
+  const supabase = createPublicClient()
 
   const [projects, services, activities, posts] = await Promise.all([
-    supabase.from('projects').select('id, title, slug, short_description, thumbnail, created_at').eq('status', 'published').ilike('title', `%${query}%`).limit(5),
-    supabase.from('services').select('id, title, slug, short_description, cover_image, created_at').eq('is_published', true).ilike('title', `%${query}%`).limit(5),
-    supabase.from('activities').select('id, title, slug:id, description, activity_date').eq('visibility', 'public').ilike('title', `%${query}%`).limit(5),
-    supabase.from('blog_posts').select('id, title, slug, excerpt, cover_image, published_at').eq('status', 'published').ilike('title', `%${query}%`).limit(5),
+    supabase.from('projects').select('id, title, slug, short_description, thumbnail, created_at').eq('owner_id', ownerId).eq('status', 'published').ilike('title', `%${query}%`).limit(5),
+    supabase.from('services').select('id, title, slug, short_description, cover_image, created_at').eq('owner_id', ownerId).eq('is_published', true).ilike('title', `%${query}%`).limit(5),
+    supabase.from('activities').select('id, title, slug:id, description, activity_date').eq('owner_id', ownerId).eq('visibility', 'public').ilike('title', `%${query}%`).limit(5),
+    supabase.from('blog_posts').select('id, title, slug, excerpt, cover_image, published_at').eq('owner_id', ownerId).eq('status', 'published').ilike('title', `%${query}%`).limit(5),
   ])
 
   return {
@@ -293,17 +291,17 @@ export async function globalSearch(query: string) {
 
 // ---- DASHBOARD STATS ----
 export async function getDashboardStats() {
-  const { supabase } = await requireAdmin()
+  const { supabase, user } = await requireUser()
   const since = new Date()
   since.setDate(since.getDate() - 30)
 
   const [projects, services, messages, blogPosts, activities, visitors] = await Promise.all([
-    supabase.from('projects').select('id, client, view_count, status'),
-    supabase.from('services').select('id, view_count, is_published'),
-    supabase.from('messages').select('id, status'),
-    supabase.from('blog_posts').select('id, view_count'),
-    supabase.from('activities').select('id, view_count').eq('visibility', 'public'),
-    supabase.from('visitor_logs').select('id, country, created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
+    supabase.from('projects').select('id, client, view_count, status').eq('owner_id', user.id),
+    supabase.from('services').select('id, view_count, is_published').eq('owner_id', user.id),
+    supabase.from('messages').select('id, status').eq('owner_id', user.id),
+    supabase.from('blog_posts').select('id, view_count').eq('owner_id', user.id),
+    supabase.from('activities').select('id, view_count').eq('owner_id', user.id).eq('visibility', 'public'),
+    supabase.from('visitor_logs').select('id, country, created_at').eq('owner_id', user.id).gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
   ])
 
   const allProjects = projects.data ?? []
@@ -364,39 +362,39 @@ export async function getDashboardStats() {
 }
 
 // ---- CATEGORIES ----
-export async function getCategories(type?: string) {
-  const supabase = await createClient()
-  let query = supabase.from('categories').select('*').eq('is_active', true).order('sort_order')
+export async function getCategories(ownerId: string, type?: string) {
+  const supabase = createPublicClient()
+  let query = supabase.from('categories').select('*').eq('owner_id', ownerId).eq('is_active', true).order('sort_order')
   if (type) query = query.eq('type', type)
   const { data } = await query
   return data ?? []
 }
 
-export async function getFAQs() {
-  const supabase = await createClient()
-  const { data } = await supabase.from('faqs').select('*').eq('is_active', true).order('sort_order')
+export async function getFAQs(ownerId: string) {
+  const supabase = createPublicClient()
+  const { data } = await supabase.from('faqs').select('*').eq('owner_id', ownerId).eq('is_active', true).order('sort_order')
   return data ?? []
 }
 
-export async function getValuePropositions() {
-  const supabase = await createClient()
-  const { data } = await supabase.from('value_propositions').select('*').eq('is_active', true).order('sort_order')
+export async function getValuePropositions(ownerId: string) {
+  const supabase = createPublicClient()
+  const { data } = await supabase.from('value_propositions').select('*').eq('owner_id', ownerId).eq('is_active', true).order('sort_order')
   return data ?? []
 }
 
-export async function getSkills() {
-  const supabase = await createClient()
-  const { data } = await supabase.from('skills').select('*').eq('is_active', true).order('sort_order')
+export async function getSkills(ownerId: string) {
+  const supabase = createPublicClient()
+  const { data } = await supabase.from('skills').select('*').eq('owner_id', ownerId).eq('is_active', true).order('sort_order')
   return data ?? []
 }
 
-export async function getGalleryImages(options?: { album?: string; limit?: number; page?: number }) {
-  const supabase = await createClient()
+export async function getGalleryImages(ownerId: string, options?: { album?: string; limit?: number; page?: number }) {
+  const supabase = createPublicClient()
   const { album, limit = 24, page = 1 } = options ?? {}
 
   let query = supabase
     .from('gallery_images')
-    .select(`*, album:gallery_albums(*), category:categories(*)`, { count: 'exact' })
+    .select(`*, album:gallery_albums(*), category:categories(*)`, { count: 'exact' }).eq('owner_id', ownerId)
     .eq('is_active', true)
     .order('sort_order')
 
@@ -410,9 +408,9 @@ export async function getGalleryImages(options?: { album?: string; limit?: numbe
   return { data: data ?? [], count: count ?? 0 }
 }
 
-export async function getGalleryAlbums() {
-  const supabase = await createClient()
-  const { data } = await supabase.from('gallery_albums').select('*').eq('is_active', true).order('sort_order')
+export async function getGalleryAlbums(ownerId: string) {
+  const supabase = createPublicClient()
+  const { data } = await supabase.from('gallery_albums').select('*').eq('owner_id', ownerId).eq('is_active', true).order('sort_order')
   return data ?? []
 }
 
@@ -423,10 +421,10 @@ const visitSchema = z.object({
   session_id: z.string().trim().max(200).optional(),
 })
 
-export async function logVisit(data: { page_path: string; referrer?: string; user_agent?: string; session_id?: string }) {
+export async function logVisit(ownerId: string, data: { page_path: string; referrer?: string; user_agent?: string; session_id?: string }) {
   const parsed = visitSchema.safeParse(data)
   if (!parsed.success) return { success: false }
   const supabase = await createClient()
-  await supabase.from('visitor_logs').insert(parsed.data)
+  await supabase.from('visitor_logs').insert({ ...parsed.data, owner_id: ownerId })
   return { success: true }
 }

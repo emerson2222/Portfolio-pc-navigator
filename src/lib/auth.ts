@@ -1,8 +1,7 @@
-'use server'
-
 import { createClient } from '@/lib/supabase/server'
 
-export async function requireAdmin() {
+/** The signed-in, admitted account. */
+export async function requireUser() {
   const supabase = await createClient()
   const { data: { user }, error: userError } = await supabase.auth.getUser()
 
@@ -12,13 +11,19 @@ export async function requireAdmin() {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, role')
+    .select('*')
     .eq('id', user.id)
     .single()
 
-  if (profileError || profile?.role !== 'admin') {
+  if (profileError || profile?.status !== 'approved') {
     throw new Error('Forbidden')
   }
 
   return { supabase, user, profile }
+}
+
+export async function requireSuperAdmin() {
+  const session = await requireUser()
+  if (session.profile.role !== 'admin') throw new Error('Forbidden')
+  return session
 }

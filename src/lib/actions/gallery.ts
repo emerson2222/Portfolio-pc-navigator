@@ -1,6 +1,6 @@
 'use server'
 
-import { requireAdmin } from '@/lib/auth'
+import { requireUser } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 export async function createGalleryImage(input: {
@@ -10,7 +10,7 @@ export async function createGalleryImage(input: {
   album_id?: string | null
   is_featured?: boolean
 }) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { data, error } = await supabase.from('gallery_images').insert({
     image_url: input.image_url,
     title: input.title || null,
@@ -21,8 +21,7 @@ export async function createGalleryImage(input: {
   }).select().single()
 
   if (error) throw error
-  revalidatePath('/gallery')
-  revalidatePath('/dashboard/gallery')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
@@ -33,19 +32,17 @@ export async function updateGalleryImage(id: string, input: Partial<{
   is_featured: boolean
   is_active: boolean
 }>) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { data, error } = await supabase.from('gallery_images').update(input).eq('id', id).select().single()
   if (error) throw error
-  revalidatePath('/gallery')
-  revalidatePath('/dashboard/gallery')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function deleteGalleryImage(id: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error } = await supabase.from('gallery_images').delete().eq('id', id)
   if (error) throw error
-  revalidatePath('/gallery')
-  revalidatePath('/dashboard/gallery')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { Globe, PenTool, Smartphone, Camera, Monitor, Network, Star, CheckCircle2, ArrowRight } from 'lucide-react'
 import type { Service, Category } from '@/types'

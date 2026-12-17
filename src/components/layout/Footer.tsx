@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import { Facebook, Linkedin, Twitter, Instagram, MessageCircle, Mail, Phone, MapPin, ArrowRight } from 'lucide-react'
 import BrandLogo from '@/components/brand/BrandLogo'
 

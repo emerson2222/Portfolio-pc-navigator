@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { MapPin, Calendar, ArrowLeft, ArrowRight } from 'lucide-react'
 import { formatDate, timeAgo } from '@/lib/utils'

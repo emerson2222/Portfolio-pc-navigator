@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { Edit, Trash2, Eye, MoreVertical, Clock, Calendar, Loader2 } from 'lucide-react'
 import { deleteBlogPost } from '@/lib/actions/index'

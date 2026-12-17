@@ -1,7 +1,9 @@
 'use client'
 
+import { usePortfolioPath } from '@/components/shared/PortfolioContext'
+
 import { useState, useTransition } from 'react'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { MoreVertical, Edit, Trash2, Eye, Star, ExternalLink, Search, Filter, Loader2 } from 'lucide-react'
@@ -26,6 +28,7 @@ interface ProjectsTableProps {
 
 export default function ProjectsTable({ projects, total, page, categories }: ProjectsTableProps) {
   const router = useRouter()
+  const path = usePortfolioPath()
   const searchParams = useSearchParams()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -38,7 +41,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
     if (value) params.set(key, value)
     else params.delete(key)
     params.delete('page')
-    startFilterTransition(() => router.push(`/dashboard/portfolio?${params.toString()}`))
+    startFilterTransition(() => router.push(path(`/dashboard/portfolio?${params.toString()}`)))
   }
 
   async function handleDelete(id: string) {

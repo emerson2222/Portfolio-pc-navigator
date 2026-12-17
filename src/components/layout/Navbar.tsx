@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import Link from '@/components/shared/PortfolioLink'
+import { useRelativePathname } from '@/components/shared/PortfolioContext'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, Search, Sun, Moon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -18,7 +18,7 @@ interface NavbarProps {
 export default function Navbar({ settings, navigation }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const pathname = usePathname()
+  const pathname = useRelativePathname()
   const siteName = settings.site_name || 'PC Navigator'
 
   useEffect(() => {

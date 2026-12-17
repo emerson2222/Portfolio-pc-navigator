@@ -1,5 +1,7 @@
 'use client'
 
+import { usePortfolio } from '@/components/shared/PortfolioContext'
+
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useForm } from 'react-hook-form'
@@ -30,6 +32,7 @@ interface ContactContentProps {
 }
 
 export default function ContactContent({ settings, socialLinks, faqs }: ContactContentProps) {
+  const portfolio = usePortfolio()
   const [sending, setSending] = useState(false)
   const [openFaq, setOpenFaq] = useState<string | null>(null)
 
@@ -38,7 +41,7 @@ export default function ContactContent({ settings, socialLinks, faqs }: ContactC
   const onSubmit = async (data: any) => {
     setSending(true)
     try {
-      await submitContactForm(data)
+      await submitContactForm(portfolio.id, data)
       toast.success('Message sent! I\'ll get back to you soon. 🎉')
       reset()
     } catch {

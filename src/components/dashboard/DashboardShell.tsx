@@ -8,14 +8,15 @@ import type { Profile } from '@/types'
 interface DashboardShellProps {
   children: ReactNode
   user: Profile | null
+  siteName: string
 }
 
-export default function DashboardShell({ children, user }: DashboardShellProps) {
+export default function DashboardShell({ children, user, siteName }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
-      <DashboardSidebar mobileOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <DashboardSidebar mobileOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} siteName={siteName} isSuperAdmin={user?.role === 'admin'} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <DashboardHeader user={user} onMenuClick={() => setSidebarOpen(true)} />
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">

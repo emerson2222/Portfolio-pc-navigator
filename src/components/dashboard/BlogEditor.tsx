@@ -1,5 +1,7 @@
 'use client'
 
+import { usePortfolioPath } from '@/components/shared/PortfolioContext'
+
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
@@ -18,6 +20,7 @@ interface BlogEditorProps { categories: BlogCategory[]; post?: any }
 
 export default function BlogEditor({ categories, post }: BlogEditorProps) {
   const router = useRouter()
+  const path = usePortfolioPath()
   const [saving, setSaving] = useState(false)
 
   const editor = useEditor({
@@ -64,7 +67,7 @@ export default function BlogEditor({ categories, post }: BlogEditorProps) {
         await createBlogPost(payload)
       }
       toast.success(post ? 'Post updated!' : 'Post saved!')
-      router.push('/dashboard/blog')
+      router.push(path('/dashboard/blog'))
     } catch (err: any) {
       toast.error(err.message || 'Failed to save post')
     } finally {
@@ -215,7 +218,7 @@ export default function BlogEditor({ categories, post }: BlogEditorProps) {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving post...' : post ? 'Update Post' : 'Save Post'}
         </button>
-        <button type="button" onClick={() => router.push('/dashboard/blog')} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">
+        <button type="button" onClick={() => router.push(path('/dashboard/blog'))} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">
           Cancel
         </button>
       </div>

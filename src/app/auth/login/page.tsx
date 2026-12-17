@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -97,7 +98,11 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-xs text-gray-400 mt-6">
+        <p className="text-center text-sm text-gray-500 mt-6">
+          No portfolio yet? <Link href="/auth/signup" className="text-blue-600 hover:underline">Create an account</Link>
+        </p>
+
+        <p className="text-center text-xs text-gray-400 mt-3">
           PC Navigator Admin Panel · Powered by Supabase
         </p>
       </div>

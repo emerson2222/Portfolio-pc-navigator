@@ -1,11 +1,10 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth'
+import { requireUser } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 export async function uploadFile(formData: FormData) {
-  const { supabase, user } = await requireAdmin()
+  const { supabase, user } = await requireUser()
 
   const file = formData.get('file') as File
   const folder = (formData.get('folder') as string) || 'uploads'
@@ -14,7 +13,7 @@ export async function uploadFile(formData: FormData) {
   if (!file) throw new Error('No file provided')
 
   const ext = file.name.split('.').pop()
-  const name = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+  const name = `${user.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 
   const { data, error } = await supabase.storage.from('media').upload(name, file, {
     contentType: file.type,
@@ -38,12 +37,12 @@ export async function uploadFile(formData: FormData) {
     uploaded_by: user.id,
   })
 
-  revalidatePath('/dashboard/media')
+  revalidatePath('/[username]', 'layout')
   return { success: true, url: publicUrl, path: data.path }
 }
 
 export async function deleteFile(id: string, path: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
 
   // Extract storage path from URL
   const storagePath = path.split('/media/')[1]
@@ -52,17 +51,17 @@ export async function deleteFile(id: string, path: string) {
   }
 
   await supabase.from('media_library').delete().eq('id', id)
-  revalidatePath('/dashboard/media')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
 export async function getMediaFiles(options?: { folder?: string; type?: string; search?: string; page?: number; limit?: number }) {
-  const { supabase } = await requireAdmin()
+  const { supabase, user } = await requireUser()
   const { folder, type, search, page = 1, limit = 30 } = options ?? {}
 
   let query = supabase
     .from('media_library')
-    .select('*', { count: 'exact' })
+    .select('*', { count: 'exact' }).eq('owner_id', user.id)
     .order('created_at', { ascending: false })
 
   if (folder) query = query.eq('folder', folder)

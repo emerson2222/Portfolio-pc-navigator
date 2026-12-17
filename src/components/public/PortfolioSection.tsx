@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { ArrowRight, ExternalLink, Calendar } from 'lucide-react'

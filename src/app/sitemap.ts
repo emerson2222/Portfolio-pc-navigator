@@ -1,49 +1,37 @@
 import { MetadataRoute } from 'next'
-import { createClient } from '@/lib/supabase/server'
+import { createPublicClient } from '@/lib/supabase/public'
+
+export const revalidate = 3600
+
+const SECTIONS = ['', '/about', '/services', '/portfolio', '/gallery', '/activities', '/blog', '/contact']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://pcnavigator.com'
-  const supabase = await createClient()
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://pc-navigator.vercel.app'
+  const supabase = createPublicClient()
 
-  const [projects, services, posts] = await Promise.all([
-    supabase.from('projects').select('slug, updated_at').eq('status', 'published'),
-    supabase.from('services').select('slug, updated_at').eq('is_published', true),
-    supabase.from('blog_posts').select('slug, updated_at').eq('status', 'published'),
+  const [portfolios, projects, services, posts] = await Promise.all([
+    supabase.rpc('list_portfolios'),
+    supabase.from('projects').select('slug, updated_at, owner_id').eq('status', 'published'),
+    supabase.from('services').select('slug, updated_at, owner_id').eq('is_published', true),
+    supabase.from('blog_posts').select('slug, updated_at, owner_id').eq('status', 'published'),
   ])
 
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: baseUrl, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
-    { url: `${baseUrl}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/services`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${baseUrl}/portfolio`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${baseUrl}/gallery`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${baseUrl}/activities`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
-    { url: `${baseUrl}/blog`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
-    { url: `${baseUrl}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${baseUrl}/privacy`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${baseUrl}/terms`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-  ]
+  const usernames = new Map<string, string>(
+    ((portfolios.data ?? []) as { id: string; username: string }[]).map(p => [p.id, p.username]),
+  )
 
-  const projectRoutes: MetadataRoute.Sitemap = (projects.data ?? []).map(p => ({
-    url: `${baseUrl}/portfolio/${p.slug}`,
-    lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }))
+  const pages: MetadataRoute.Sitemap = [...usernames.values()].flatMap(username =>
+    SECTIONS.map(section => ({ url: `${baseUrl}/${username}${section}`, changeFrequency: 'weekly' as const, priority: section ? 0.7 : 1 })),
+  )
 
-  const serviceRoutes: MetadataRoute.Sitemap = (services.data ?? []).map(s => ({
-    url: `${baseUrl}/services/${s.slug}`,
-    lastModified: s.updated_at ? new Date(s.updated_at) : new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.8,
-  }))
+  const details = ([['portfolio', projects.data], ['services', services.data], ['blog', posts.data]] as const).flatMap(
+    ([section, rows]) => (rows ?? []).filter(row => usernames.has(row.owner_id)).map(row => ({
+      url: `${baseUrl}/${usernames.get(row.owner_id)}/${section}/${row.slug}`,
+      lastModified: row.updated_at ? new Date(row.updated_at) : undefined,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
+  )
 
-  const blogRoutes: MetadataRoute.Sitemap = (posts.data ?? []).map(p => ({
-    url: `${baseUrl}/blog/${p.slug}`,
-    lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.6,
-  }))
-
-  return [...staticRoutes, ...projectRoutes, ...serviceRoutes, ...blogRoutes]
+  return [...pages, ...details]
 }

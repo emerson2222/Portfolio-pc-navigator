@@ -1,5 +1,7 @@
 'use client'
 
+import { usePortfolioPath } from '@/components/shared/PortfolioContext'
+
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
@@ -13,6 +15,7 @@ interface ActivityFormProps { activity?: Activity; categories: Category[] }
 
 export default function ActivityForm({ activity, categories }: ActivityFormProps) {
   const router = useRouter()
+  const path = usePortfolioPath()
   const [loading, setLoading] = useState(false)
   const [imageUrls, setImageUrls] = useState<string[]>(activity?.images?.map(i => i.image_url) ?? [])
   const [imageInput, setImageInput] = useState('')
@@ -43,7 +46,7 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
         await createActivity(payload, imageUrls)
         toast.success('Activity created!')
       }
-      router.push('/dashboard/activities')
+      router.push(path('/dashboard/activities'))
     } catch (err: any) {
       toast.error(err.message || 'Failed to save')
     } finally {
@@ -169,7 +172,7 @@ export default function ActivityForm({ activity, categories }: ActivityFormProps
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {loading ? 'Saving activity...' : activity ? 'Update Activity' : 'Post Activity'}
         </button>
-        <button type="button" onClick={() => router.push('/dashboard/activities')} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">Cancel</button>
+        <button type="button" onClick={() => router.push(path('/dashboard/activities'))} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors">Cancel</button>
       </div>
     </form>
   )

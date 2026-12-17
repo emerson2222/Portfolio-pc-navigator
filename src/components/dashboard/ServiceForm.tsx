@@ -1,5 +1,7 @@
 'use client'
 
+import { usePortfolioPath } from '@/components/shared/PortfolioContext'
+
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
@@ -38,6 +40,7 @@ const inputClass = 'w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm
 
 export default function ServiceForm({ service, categories }: ServiceFormProps) {
   const router = useRouter()
+  const path = usePortfolioPath()
   const [loading, setLoading] = useState(false)
   const [features, setFeatures] = useState<string[]>(service?.features?.map(item => item.feature) ?? [])
   const [featureInput, setFeatureInput] = useState('')
@@ -91,7 +94,7 @@ export default function ServiceForm({ service, categories }: ServiceFormProps) {
         await createService(payload, features, galleryUrls)
         toast.success('Service created')
       }
-      router.push('/dashboard/services')
+      router.push(path('/dashboard/services'))
       router.refresh()
     } catch (error: any) {
       toast.error(error?.message || 'Could not save service')
@@ -184,7 +187,7 @@ export default function ServiceForm({ service, categories }: ServiceFormProps) {
           </section>
         </div>
       </div>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row"><button disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold active:scale-[0.98] transition-all disabled:opacity-60">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{loading ? 'Saving service...' : service ? 'Update Service' : 'Create Service'}</button><button type="button" onClick={() => router.push('/dashboard/services')} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600">Cancel</button></div>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row"><button disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold active:scale-[0.98] transition-all disabled:opacity-60">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{loading ? 'Saving service...' : service ? 'Update Service' : 'Create Service'}</button><button type="button" onClick={() => router.push(path('/dashboard/services'))} className="min-h-11 px-6 py-3 rounded-xl border border-gray-200 text-gray-600">Cancel</button></div>
     </form>
   )
 }

@@ -1,7 +1,7 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth'
+import { createPublicClient } from '@/lib/supabase/public'
+import { requireUser } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import type { Project } from '@/types'
 
@@ -27,7 +27,7 @@ function normalizeTags(values: unknown[]): string[] {
     .filter(Boolean)
 }
 
-export async function getProjects(options?: {
+export async function getProjects(ownerId: string, options?: {
   status?: string
   category?: string
   featured?: boolean
@@ -35,12 +35,12 @@ export async function getProjects(options?: {
   page?: number
   search?: string
 }) {
-  const supabase = await createClient()
+  const supabase = createPublicClient()
   const { status = 'published', category, featured, limit = 12, page = 1, search } = options ?? {}
 
   let query = supabase
     .from('projects')
-    .select(`*, category:categories(*), images:project_images(*), tags:project_tags(*)`, { count: 'exact' })
+    .select(`*, category:categories(*), images:project_images(*), tags:project_tags(*)`, { count: 'exact' }).eq('owner_id', ownerId)
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: false })
 
@@ -58,11 +58,11 @@ export async function getProjects(options?: {
   return { data: data ?? [], count: count ?? 0, page, pageSize: limit }
 }
 
-export async function getProjectBySlug(slug: string): Promise<Project | null> {
-  const supabase = await createClient()
+export async function getProjectBySlug(ownerId: string, slug: string): Promise<Project | null> {
+  const supabase = createPublicClient()
   const { data, error } = await supabase
     .from('projects')
-    .select(`*, category:categories(*), images:project_images(*), technologies:project_technologies(*), tags:project_tags(*)`)
+    .select(`*, category:categories(*), images:project_images(*), technologies:project_technologies(*), tags:project_tags(*)`).eq('owner_id', ownerId)
     .eq('slug', slug)
     .eq('status', 'published')
     .single()
@@ -73,10 +73,10 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
 }
 
 export async function getProjectById(id: string): Promise<Project | null> {
-  const { supabase } = await requireAdmin()
+  const { supabase, user } = await requireUser()
   const { data, error } = await supabase
     .from('projects')
-    .select(`*, category:categories(*), images:project_images(*), technologies:project_technologies(*), tags:project_tags(*)`)
+    .select(`*, category:categories(*), images:project_images(*), technologies:project_technologies(*), tags:project_tags(*)`).eq('owner_id', user.id)
     .eq('id', id)
     .single()
 
@@ -84,11 +84,11 @@ export async function getProjectById(id: string): Promise<Project | null> {
   return data
 }
 
-export async function getFeaturedProjects(limit = 6) {
-  const supabase = await createClient()
+export async function getFeaturedProjects(ownerId: string, limit = 6) {
+  const supabase = createPublicClient()
   const { data } = await supabase
     .from('projects')
-    .select(`*, category:categories(*), images:project_images(*)`)
+    .select(`*, category:categories(*), images:project_images(*)`).eq('owner_id', ownerId)
     .eq('status', 'published')
     .eq('is_featured', true)
     .order('sort_order')
@@ -96,11 +96,11 @@ export async function getFeaturedProjects(limit = 6) {
   return data ?? []
 }
 
-export async function getRelatedProjects(projectId: string, categoryId: string | null, limit = 3) {
-  const supabase = await createClient()
+export async function getRelatedProjects(ownerId: string, projectId: string, categoryId: string | null, limit = 3) {
+  const supabase = createPublicClient()
   let query = supabase
     .from('projects')
-    .select(`*, category:categories(*), images:project_images(*)`)
+    .select(`*, category:categories(*), images:project_images(*)`).eq('owner_id', ownerId)
     .eq('status', 'published')
     .neq('id', projectId)
     .limit(limit)
@@ -112,7 +112,7 @@ export async function getRelatedProjects(projectId: string, categoryId: string |
 }
 
 async function replaceProjectRelations(projectId: string, technologies: string[], images: Array<{ image_url: string; caption?: string; is_cover?: boolean }>, tags: string[]) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error: technologyDeleteError } = await supabase.from('project_technologies').delete().eq('project_id', projectId)
   if (technologyDeleteError) throw technologyDeleteError
   const { error: tagDeleteError } = await supabase.from('project_tags').delete().eq('project_id', projectId)
@@ -141,7 +141,7 @@ async function replaceProjectRelations(projectId: string, technologies: string[]
 }
 
 export async function createProject(formData: FormData) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const technologies = normalizeStrings(parseJsonArray<unknown>(formData.get('technologies')))
   const tags = normalizeTags(parseJsonArray<unknown>(formData.get('tags')))
   const images = parseJsonArray<{ image_url?: unknown; caption?: unknown; is_cover?: unknown }>(formData.get('images'))
@@ -173,13 +173,12 @@ export async function createProject(formData: FormData) {
   if (error) throw error
   await replaceProjectRelations(data.id, technologies, images, tags)
 
-  revalidatePath('/portfolio')
-  revalidatePath('/dashboard/portfolio')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function updateProject(id: string, updates: Partial<Project> & { images?: Project['images']; technologies?: Project['technologies']; tags?: Project['tags'] }) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { images, technologies, tags, category, ...projectUpdates } = updates
   const { data, error } = await supabase.from('projects').update(projectUpdates).eq('id', id).select().single()
   if (error) throw error
@@ -194,34 +193,31 @@ export async function updateProject(id: string, updates: Partial<Project> & { im
     )
   }
 
-  revalidatePath('/portfolio')
-  revalidatePath(`/portfolio/${data.slug}`)
-  revalidatePath('/dashboard/portfolio')
+  revalidatePath('/[username]', 'layout')
   return { success: true, data }
 }
 
 export async function deleteProject(id: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error } = await supabase.from('projects').delete().eq('id', id)
   if (error) throw error
 
-  revalidatePath('/portfolio')
-  revalidatePath('/dashboard/portfolio')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
 export async function addProjectImage(projectId: string, imageUrl: string, caption?: string, isCover = false) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error } = await supabase.from('project_images').insert({ project_id: projectId, image_url: imageUrl, caption, is_cover: isCover })
   if (error) throw error
-  revalidatePath('/dashboard/portfolio')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }
 
 export async function deleteProjectImage(imageId: string) {
-  const { supabase } = await requireAdmin()
+  const { supabase } = await requireUser()
   const { error } = await supabase.from('project_images').delete().eq('id', imageId)
   if (error) throw error
-  revalidatePath('/dashboard/portfolio')
+  revalidatePath('/[username]', 'layout')
   return { success: true }
 }

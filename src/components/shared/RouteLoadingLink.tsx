@@ -1,6 +1,9 @@
 'use client'
 
-import Link, { type LinkProps } from 'next/link'
+import { usePortfolioPath } from '@/components/shared/PortfolioContext'
+
+import type { LinkProps } from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
@@ -25,6 +28,7 @@ function getTargetPath(href: RouteLoadingLinkProps['href']) {
 
 export default function RouteLoadingLink({ children, className, ariaLabel, onClick, target, loadingLabel = 'Opening…', ...props }: RouteLoadingLinkProps) {
   const pathname = usePathname()
+  const path = usePortfolioPath()
   const [pending, setPending] = useState(false)
   const [pendingPath, setPendingPath] = useState<string | null>(null)
 
@@ -62,7 +66,7 @@ export default function RouteLoadingLink({ children, className, ariaLabel, onCli
       return
     }
 
-    const targetPath = getTargetPath(props.href)
+    const targetPath = getTargetPath(typeof props.href === 'string' ? path(props.href) : props.href)
     if (!targetPath || targetPath === pathname) {
       onClick?.(event)
       return

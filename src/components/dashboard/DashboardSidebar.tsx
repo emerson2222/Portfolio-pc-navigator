@@ -1,11 +1,11 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import Link from '@/components/shared/PortfolioLink'
+import { useRelativePathname } from '@/components/shared/PortfolioContext'
 import {
   LayoutDashboard, Briefcase, FolderOpen, Activity, Image, Tag,
   MessageSquare, Users, Settings, User, Share2, BarChart2,
-  Eye, FileText, HardDrive, Star, BookOpen, X, Loader2
+  Eye, FileText, HardDrive, Star, BookOpen, X, Loader2, UserCheck
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import BrandLogo from '@/components/brand/BrandLogo'
@@ -49,22 +49,27 @@ const NAV_SECTIONS = [
 interface DashboardSidebarProps {
   mobileOpen?: boolean
   onClose?: () => void
+  siteName?: string
+  isSuperAdmin?: boolean
 }
 
-export default function DashboardSidebar({ mobileOpen = false, onClose }: DashboardSidebarProps) {
-  const pathname = usePathname()
+export default function DashboardSidebar({ mobileOpen = false, onClose, siteName, isSuperAdmin = false }: DashboardSidebarProps) {
+  const pathname = useRelativePathname()
+  const sections = isSuperAdmin
+    ? [...NAV_SECTIONS, { title: 'ADMIN', items: [{ icon: UserCheck, label: 'Users', href: '/dashboard/users', badge: false }] }]
+    : NAV_SECTIONS
 
   const nav = (
     <>
       <div className="flex items-center justify-between border-b border-gray-100 p-4 md:p-5">
-        <BrandLogo siteName="PC Navigator" compact />
+        <BrandLogo siteName={siteName} compact />
         <button type="button" onClick={onClose} aria-label="Close dashboard menu" className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:hidden">
           <X className="h-5 w-5" />
         </button>
       </div>
 
       <nav className="flex-1 space-y-6 overflow-y-auto p-3 md:p-4" aria-label="Dashboard navigation">
-        {NAV_SECTIONS.map(section => (
+        {sections.map(section => (
           <div key={section.title}>
             <p className="mb-2 px-3 text-xs font-semibold tracking-wider text-gray-400">{section.title}</p>
             <ul className="space-y-0.5">

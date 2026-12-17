@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import { Globe, PenTool, Smartphone, Camera, Monitor, Network, Star, Edit, Trash2, Eye, MoreVertical, ToggleLeft, ToggleRight, Loader2 } from 'lucide-react'
 import { deleteService, updateService } from '@/lib/actions/services'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'

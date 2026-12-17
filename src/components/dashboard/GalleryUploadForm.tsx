@@ -1,10 +1,12 @@
 'use client'
 
+import { usePortfolioPath } from '@/components/shared/PortfolioContext'
+
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ArrowLeft, ImagePlus, Save, Loader2 } from 'lucide-react'
-import Link from 'next/link'
+import Link from '@/components/shared/PortfolioLink'
 import { uploadFile } from '@/lib/actions/media'
 import { createGalleryImage } from '@/lib/actions/gallery'
 import type { GalleryAlbum } from '@/types'
@@ -14,6 +16,7 @@ const inputClass = 'w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm
 
 export default function GalleryUploadForm({ albums }: GalleryUploadFormProps) {
   const router = useRouter()
+  const path = usePortfolioPath()
   const [files, setFiles] = useState<File[]>([])
   const [imageUrl, setImageUrl] = useState('')
   const [title, setTitle] = useState('')
@@ -46,7 +49,7 @@ export default function GalleryUploadForm({ albums }: GalleryUploadFormProps) {
         }
       }
       toast.success(`${created} image${created === 1 ? '' : 's'} added to the gallery`)
-      router.push('/dashboard/gallery')
+      router.push(path('/dashboard/gallery'))
       router.refresh()
     } catch (error: any) {
       toast.error(error?.message || 'Could not upload gallery images')
