@@ -5,7 +5,7 @@ import { useRelativePathname } from '@/components/shared/PortfolioContext'
 import {
   LayoutDashboard, Briefcase, FolderOpen, Activity, Image, Tag,
   MessageSquare, Users, Settings, User, Share2, BarChart2,
-  Eye, FileText, HardDrive, Star, BookOpen, X, Loader2, UserCheck
+  Eye, FileText, HardDrive, Star, BookOpen, X, Loader2, UserCheck, Wrench, TrendingUp, HelpCircle, Sparkles
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import BrandLogo from '@/components/brand/BrandLogo'
@@ -25,6 +25,16 @@ const NAV_SECTIONS = [
       { icon: BookOpen, label: 'Blog', href: '/dashboard/blog' },
       { icon: MessageSquare, label: 'Messages', href: '/dashboard/messages', badge: true },
       { icon: Users, label: 'Contacts', href: '/dashboard/contacts' },
+    ]
+  },
+  {
+    title: 'PAGE CONTENT',
+    items: [
+      { icon: Wrench, label: 'Skills', href: '/dashboard/skills' },
+      { icon: TrendingUp, label: 'Statistics', href: '/dashboard/statistics' },
+      { icon: HelpCircle, label: 'FAQs', href: '/dashboard/faqs' },
+      { icon: Sparkles, label: 'Why Choose Me', href: '/dashboard/highlights' },
+      { icon: Tag, label: 'Blog Categories', href: '/dashboard/blog-categories' },
     ]
   },
   {

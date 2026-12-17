@@ -16,6 +16,9 @@ export async function updateSession(request: NextRequest) {
   if (!first) return go(`/${ROOT_USERNAME}`, 308)
   if (PUBLIC_SECTIONS.includes(first)) return go(`/${ROOT_USERNAME}${pathname}`, 308)
 
+  // email links and password reset must work whether or not someone is signed in
+  if (pathname === '/auth/confirm' || pathname === '/auth/reset-password') return NextResponse.next()
+
   const isDashboard = first === 'dashboard' || second === 'dashboard'
   const isAuthPage = first === 'auth'
   // public pages need no session, which keeps them fast

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -20,6 +20,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [showPwd, setShowPwd] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'link') {
+      toast.error('That email link is invalid or has expired.')
+    }
+  }, [])
 
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -86,6 +92,10 @@ export default function LoginPage() {
               </div>
               {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message as string}</p>}
             </div>
+
+            <p className="text-right text-sm">
+              <Link href="/auth/forgot-password" className="text-blue-600 hover:underline">Forgot password?</Link>
+            </p>
 
             <button
               type="submit"
