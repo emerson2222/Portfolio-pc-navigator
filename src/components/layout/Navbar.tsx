@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from '@/components/shared/PortfolioLink'
 import { useRelativePathname } from '@/components/shared/PortfolioContext'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, Search, Sun, Moon } from 'lucide-react'
+import { Menu, X, Search, UserPlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import BrandLogo from '@/components/brand/BrandLogo'
 import type { NavItem } from '@/types'
@@ -77,6 +77,20 @@ export default function Navbar({ settings, navigation }: NavbarProps) {
               Hire Me
             </Link>
 
+            {/* Signed-in visitors are sent straight to their dashboard by the middleware */}
+            <Link
+              href="/auth/signup"
+              className="hidden md:flex items-center gap-2 whitespace-nowrap rounded-xl border border-blue-200 p-2.5 text-blue-700 transition-colors hover:bg-blue-50 xl:px-4 xl:py-1.5"
+              aria-label="Create your portfolio or sign in"
+              title="Create your portfolio or sign in"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span className="hidden xl:flex flex-col leading-tight">
+                <span className="text-sm font-semibold">Create Portfolio</span>
+                <span className="text-[11px] text-gray-500">or sign in</span>
+              </span>
+            </Link>
+
             {/* Mobile menu toggle */}
             <button
               onClick={() => setIsOpen(!isOpen)}
@@ -119,6 +133,13 @@ export default function Navbar({ settings, navigation }: NavbarProps) {
                 className="flex items-center justify-center px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white text-sm font-semibold mt-2"
               >
                 Hire Me
+              </Link>
+              <Link
+                href="/auth/signup"
+                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-blue-200 text-blue-700 text-sm font-semibold mt-2"
+              >
+                <UserPlus className="w-4 h-4" />
+                Create Portfolio or sign in
               </Link>
             </nav>
           </motion.div>
