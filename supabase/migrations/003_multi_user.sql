@@ -115,7 +115,7 @@ begin
 end $$;
 
 -- slugs, setting keys and SEO pages are unique per user, not across the whole site
-alter table public.settings drop constraint settings_key_key, add constraint settings_owner_key unique (owner_id, key);
+alter table public.settings add constraint settings_owner_key unique (owner_id, key);
 alter table public.seo_settings drop constraint seo_settings_page_key, add constraint seo_settings_owner_page unique (owner_id, page);
 do $$
 declare t text;
@@ -198,5 +198,18 @@ create policy "Users upload own files" on storage.objects for insert to authenti
     and (storage.foldername(name))[1] = auth.uid()::text and public.own_file_count() < 200);
 create policy "Users delete own files" on storage.objects for delete to authenticated
   using (bucket_id in ('media','avatars') and public.is_approved() and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Keeps the previous single-user site working until the new code is deployed (004 removes these).
+alter table public.blog_posts drop constraint blog_posts_owner_id_fkey;  -- old code embeds profiles without a hint
+create function public.default_message_owner() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.owner_id is null then
+    select id into new.owner_id from profiles where role = 'admin' order by created_at limit 1;
+  end if;
+  return new;
+end $$;
+create trigger default_message_owner before insert on public.messages
+  for each row execute function public.default_message_owner();
 
 commit;
