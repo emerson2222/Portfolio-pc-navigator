@@ -1,7 +1,7 @@
 # Multi-user portfolios
 
 Every approved account has a portfolio at `/username` and a dashboard at `/username/dashboard`.
-`/` shows the portfolio named by `NEXT_PUBLIC_ROOT_USERNAME`.
+`/` redirects to the portfolio named by `NEXT_PUBLIC_ROOT_USERNAME`.
 
 ## Go live
 1. `migrations/003_multi_user.sql`: safe to run while the old site is still live. Run once.

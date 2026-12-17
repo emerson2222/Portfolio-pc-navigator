@@ -12,12 +12,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url, status)
   }
 
-  // "/" shows the root portfolio without changing the address
-  if (!first) {
-    const url = request.nextUrl.clone()
-    url.pathname = `/${ROOT_USERNAME}`
-    return NextResponse.rewrite(url)
-  }
+  // permanent redirect, so search engines index one address for the root portfolio
+  if (!first) return go(`/${ROOT_USERNAME}`, 308)
   if (PUBLIC_SECTIONS.includes(first)) return go(`/${ROOT_USERNAME}${pathname}`, 308)
 
   const isDashboard = first === 'dashboard' || second === 'dashboard'
