@@ -271,6 +271,14 @@ export async function getTestimonials(ownerId: string, featured = false) {
 }
 
 // ---- SEARCH ----
+/** Approved portfolios whose username or name matches, from every user. */
+export async function searchPortfolios(query: string) {
+  const q = query.trim().slice(0, 60)
+  if (q.length < 2) return []
+  const { data } = await createPublicClient().rpc('search_portfolios', { q })
+  return (data ?? []) as { username: string; display_name: string; headline: string | null; image: string | null }[]
+}
+
 export async function globalSearch(ownerId: string, query: string) {
   const supabase = createPublicClient()
 

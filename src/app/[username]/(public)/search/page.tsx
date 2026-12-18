@@ -6,7 +6,9 @@ import { useState } from 'react'
 import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { Search, FolderOpen, Briefcase, Activity, BookOpen, Loader2 } from 'lucide-react'
-import { globalSearch } from '@/lib/actions/index'
+import NextLink from 'next/link'
+import { Users } from 'lucide-react'
+import { globalSearch, searchPortfolios } from '@/lib/actions/index'
 import { debounce } from '@/lib/utils'
 
 const TYPE_CONFIG = {
@@ -20,6 +22,7 @@ export default function SearchPage() {
   const { id } = usePortfolio()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any>(null)
+  const [people, setPeople] = useState<{ username: string; display_name: string; headline: string | null; image: string | null }[]>([])
   const [loading, setLoading] = useState(false)
 
   const allResults = results ? [
@@ -30,11 +33,12 @@ export default function SearchPage() {
   ] : []
 
   const search = debounce(async (q: string) => {
-    if (!q.trim() || q.length < 2) { setResults(null); return }
+    if (!q.trim() || q.length < 2) { setResults(null); setPeople([]); return }
     setLoading(true)
     try {
-      const data = await globalSearch(id, q)
+      const [data, portfolios] = await Promise.all([globalSearch(id, q), searchPortfolios(q)])
       setResults(data)
+      setPeople(portfolios)
     } finally {
       setLoading(false)
     }
@@ -50,7 +54,7 @@ export default function SearchPage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
           <h1 className="font-display text-4xl font-bold text-gray-900 mb-3">Search</h1>
-          <p className="text-gray-500">Find projects, services, activities and blog posts.</p>
+          <p className="text-gray-500">Find portfolios, projects, services, activities and blog posts.</p>
         </div>
 
         {/* Search input */}
@@ -75,11 +79,34 @@ export default function SearchPage() {
           </div>
         )}
 
-        {query && !loading && allResults.length === 0 && results && (
+        {query && !loading && allResults.length === 0 && people.length === 0 && results && (
           <div className="text-center py-16 text-gray-400">
             <p className="text-4xl mb-4">🔍</p>
             <p className="font-medium text-gray-600">No results for "{query}"</p>
             <p className="text-sm mt-1">Try different keywords</p>
+          </div>
+        )}
+
+        {people.length > 0 && (
+          <div className="space-y-3 mb-8">
+            <p className="text-sm font-medium text-gray-500 flex items-center gap-2"><Users className="w-4 h-4" /> Portfolios</p>
+            {people.map(person => (
+              // plain link: this goes to another user's portfolio, so it must not get the current username added
+              <NextLink key={person.username} href={`/${person.username}`} className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all group">
+                {person.image ? (
+                  <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 shrink-0">
+                    <Image src={person.image} alt="" width={48} height={48} className="object-cover w-full h-full" />
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold shrink-0">{person.display_name.charAt(0).toUpperCase()}</div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors truncate">{person.display_name}</p>
+                  <p className="text-sm text-gray-400 truncate">@{person.username}{person.headline ? ` · ${person.headline}` : ''}</p>
+                </div>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full shrink-0 text-blue-600 bg-blue-50">Portfolio</span>
+              </NextLink>
+            ))}
           </div>
         )}
 
