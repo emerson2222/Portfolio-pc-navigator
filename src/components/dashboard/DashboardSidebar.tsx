@@ -10,6 +10,8 @@ import {
 import { cn } from '@/lib/utils'
 import BrandLogo from '@/components/brand/BrandLogo'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
+import { useScrollLock } from '@/hooks/useScrollLock'
+import { useEffect } from 'react'
 
 const NAV_SECTIONS = [
   {
@@ -64,6 +66,17 @@ interface DashboardSidebarProps {
 }
 
 export default function DashboardSidebar({ mobileOpen = false, onClose, siteName, isSuperAdmin = false }: DashboardSidebarProps) {
+  // while the drawer is open the page behind it must not scroll
+  useScrollLock(mobileOpen)
+  useEffect(() => {
+    if (!mobileOpen) return
+    const closeOnDesktop = () => { if (window.innerWidth >= 768) onClose?.() }
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose?.() }
+    window.addEventListener('resize', closeOnDesktop)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { window.removeEventListener('resize', closeOnDesktop); document.removeEventListener('keydown', closeOnEscape) }
+  }, [mobileOpen, onClose])
+
   const pathname = useRelativePathname()
   const sections = isSuperAdmin
     ? [...NAV_SECTIONS, { title: 'ADMIN', items: [{ icon: UserCheck, label: 'Users', href: '/dashboard/users', badge: false }] }]
@@ -78,7 +91,7 @@ export default function DashboardSidebar({ mobileOpen = false, onClose, siteName
         </button>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto p-3 md:p-4" aria-label="Dashboard navigation">
+      <nav className="flex-1 space-y-6 overflow-y-auto overscroll-contain p-3 md:p-4" aria-label="Dashboard navigation">
         {sections.map(section => (
           <div key={section.title}>
             <p className="mb-2 px-3 text-xs font-semibold tracking-wider text-gray-400">{section.title}</p>
@@ -121,8 +134,8 @@ export default function DashboardSidebar({ mobileOpen = false, onClose, siteName
 
   return (
     <>
-      <div className={cn('fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] transition-opacity md:hidden', mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0')} onClick={onClose} aria-hidden="true" />
-      <aside className={cn('fixed inset-y-0 left-0 z-50 flex h-screen w-[min(19rem,88vw)] shrink-0 flex-col overflow-hidden bg-white shadow-2xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:translate-x-0 md:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
+      <div className={cn('fixed inset-0 z-40 touch-none bg-slate-950/40 backdrop-blur-[2px] transition-opacity md:hidden', mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0')} onClick={onClose} aria-hidden="true" />
+      <aside className={cn('fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(19rem,88vw)] shrink-0 flex-col overflow-hidden bg-white shadow-2xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:translate-x-0 md:shadow-sm', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
         {nav}
       </aside>
     </>

@@ -5,6 +5,7 @@ import { X, Upload, Search, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { getMediaFiles, uploadFile } from '@/lib/actions/media'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'sonner'
+import { useScrollLock } from '@/hooks/useScrollLock'
 
 interface MediaPickerModalProps {
   onSelect: (url: string) => void
@@ -12,6 +13,12 @@ interface MediaPickerModalProps {
 }
 
 export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModalProps) {
+  useScrollLock(true)
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
   const [files, setFiles] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -58,8 +65,8 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
   })
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4 overscroll-contain" role="dialog" aria-modal="true" aria-label="Media Library">
+      <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90dvh] flex flex-col shadow-2xl">
         <div className="flex items-center justify-between p-5 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">Media Library</h2>
           <button type="button" onClick={onClose} aria-label="Close media library" className="min-h-10 min-w-10 p-2 hover:bg-gray-100 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -93,7 +100,7 @@ export default function MediaPickerModal({ onSelect, onClose }: MediaPickerModal
                   className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-300"
                 />
               </div>
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto overscroll-contain">
                 {loading ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     {Array.from({ length: 8 }).map((_, i) => (

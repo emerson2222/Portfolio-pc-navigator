@@ -1,9 +1,10 @@
 'use client'
 
+import ActionMenu from '@/components/shared/ActionMenu'
 import { useState } from 'react'
 import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
-import { Edit, Trash2, MoreVertical, MapPin, Calendar, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Edit, Trash2, MapPin, Calendar, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { deleteActivity, updateActivity } from '@/lib/actions/index'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { toast } from 'sonner'
@@ -14,7 +15,6 @@ interface ActivitiesAdminProps { activities: Activity[]; total: number; page: nu
 
 export default function ActivitiesAdmin({ activities: initialActivities, total, page, categories }: ActivitiesAdminProps) {
   const [items, setItems] = useState(initialActivities)
-  const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [toggling, setToggling] = useState<string | null>(null)
 
@@ -92,12 +92,7 @@ export default function ActivitiesAdmin({ activities: initialActivities, total, 
                     {activity.is_featured && <span className="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 font-medium">Featured</span>}
                   </div>
                 </div>
-                <div className="relative shrink-0">
-                  <button type="button" onClick={() => setOpenMenu(openMenu === activity.id ? null : activity.id)} aria-label={`Actions for ${activity.title}`} aria-expanded={openMenu === activity.id} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                    <MoreVertical className="w-4 h-4" />
-                  </button>
-                  {openMenu === activity.id && (
-                    <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl border border-gray-100 shadow-xl py-1 z-10">
+                <ActionMenu label={`Actions for ${activity.title}`}>
                       <RouteLoadingLink href={`/dashboard/activities/${activity.id}/edit`} ariaLabel={`Edit ${activity.title}`} className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                         <Edit className="w-4 h-4 text-gray-400" /> Edit
                       </RouteLoadingLink>
@@ -109,9 +104,7 @@ export default function ActivitiesAdmin({ activities: initialActivities, total, 
                       <button type="button" onClick={() => handleDelete(activity.id)} disabled={deleting === activity.id} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60">
                         {deleting === activity.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {deleting === activity.id ? 'Deleting...' : 'Delete'}
                       </button>
-                    </div>
-                  )}
-                </div>
+                    </ActionMenu>
               </div>
               {activity.description && (
                 <p className="text-sm text-gray-500 mt-2 line-clamp-2">{activity.description}</p>

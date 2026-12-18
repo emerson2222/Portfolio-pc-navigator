@@ -7,6 +7,7 @@ import { Trash2, Star, FolderOpen, Check, Pencil, X, Save, Loader2 } from 'lucid
 import { createClient } from '@/lib/supabase/client'
 import { deleteGalleryImage, updateGalleryImage } from '@/lib/actions/gallery'
 import { toast } from 'sonner'
+import { useScrollLock } from '@/hooks/useScrollLock'
 import type { GalleryImage, GalleryAlbum } from '@/types'
 
 interface GalleryAdminProps { images: GalleryImage[]; albums: GalleryAlbum[]; total: number; page: number }
@@ -16,6 +17,7 @@ export default function GalleryAdmin({ images: initialImages, albums, total, pag
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [activeAlbum, setActiveAlbum] = useState<string>('all')
   const [editing, setEditing] = useState<GalleryImage | null>(null)
+  useScrollLock(editing !== null)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [bulkDeleting, setBulkDeleting] = useState(false)
@@ -142,8 +144,8 @@ export default function GalleryAdmin({ images: initialImages, albums, total, pag
       )}
 
       {editing && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setEditing(null)}>
-          <form className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4" onClick={event => event.stopPropagation()} onSubmit={async event => {
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4 overscroll-contain" role="dialog" aria-modal="true" onClick={() => setEditing(null)}>
+          <form className="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-white rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4" onClick={event => event.stopPropagation()} onSubmit={async event => {
             event.preventDefault()
             setSaving(true)
             try {

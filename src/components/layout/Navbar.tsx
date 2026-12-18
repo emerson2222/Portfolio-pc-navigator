@@ -6,6 +6,7 @@ import { useRelativePathname } from '@/components/shared/PortfolioContext'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, Search, UserPlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/hooks/useScrollLock'
 import BrandLogo from '@/components/brand/BrandLogo'
 import type { NavItem } from '@/types'
 
@@ -28,6 +29,17 @@ export default function Navbar({ settings, navigation }: NavbarProps) {
   }, [])
 
   useEffect(() => setIsOpen(false), [pathname])
+
+  // the open mobile menu locks the page behind it, and closes if the window grows to desktop size
+  useScrollLock(isOpen)
+  useEffect(() => {
+    if (!isOpen) return
+    const closeOnDesktop = () => { if (window.innerWidth >= 768) setIsOpen(false) }
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false) }
+    window.addEventListener('resize', closeOnDesktop)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { window.removeEventListener('resize', closeOnDesktop); document.removeEventListener('keydown', closeOnEscape) }
+  }, [isOpen])
 
   return (
     <header
@@ -108,7 +120,7 @@ export default function Navbar({ settings, navigation }: NavbarProps) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden border-t border-gray-100 bg-white"
+            className="md:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-gray-100 bg-white"
           >
             <nav className="px-4 py-3 space-y-1">
               {navigation.map((item) => (

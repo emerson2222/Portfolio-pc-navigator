@@ -1,12 +1,13 @@
 'use client'
 
+import ActionMenu from '@/components/shared/ActionMenu'
 import { usePortfolioPath } from '@/components/shared/PortfolioContext'
 
 import { useState, useTransition } from 'react'
 import Link from '@/components/shared/PortfolioLink'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { MoreVertical, Edit, Trash2, Eye, Star, ExternalLink, Search, Filter, Loader2 } from 'lucide-react'
+import { Edit, Trash2, Eye, Star, ExternalLink, Search, Filter, Loader2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { deleteProject, updateProject } from '@/lib/actions/projects'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
@@ -30,7 +31,6 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
   const router = useRouter()
   const path = usePortfolioPath()
   const searchParams = useSearchParams()
-  const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [toggling, setToggling] = useState<string | null>(null)
   const [search, setSearch] = useState(searchParams.get('search') || '')
@@ -155,18 +155,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                   </span>
                 </td>
                 <td className="px-4 py-3.5">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setOpenMenu(openMenu === project.id ? null : project.id)}
-                      aria-label={`Actions for ${project.title}`}
-                      aria-expanded={openMenu === project.id}
-                      className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
-                    {openMenu === project.id && (
-                      <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl border border-gray-100 shadow-xl py-1 z-10">
+                  <ActionMenu label={`Actions for ${project.title}`}>
                         <Link href={`/portfolio/${project.slug}`} target="_blank" className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                           <Eye className="w-4 h-4 text-gray-400" /> View
                         </Link>
@@ -190,9 +179,7 @@ export default function ProjectsTable({ projects, total, page, categories }: Pro
                           {deleting === project.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                           {deleting === project.id ? 'Deleting...' : 'Delete'}
                         </button>
-                      </div>
-                    )}
-                  </div>
+                      </ActionMenu>
                 </td>
               </tr>
             ))}

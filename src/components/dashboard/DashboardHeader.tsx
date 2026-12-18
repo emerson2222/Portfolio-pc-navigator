@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
 import { Menu, Search, Bell, ChevronDown, LogOut, User, Settings, ExternalLink, Loader2 } from 'lucide-react'
@@ -19,6 +19,17 @@ export default function DashboardHeader({ user, onMenuClick }: DashboardHeaderPr
   const [showDropdown, setShowDropdown] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const router = useRouter()
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // close the account menu when clicking elsewhere or pressing Escape
+  useEffect(() => {
+    if (!showDropdown) return
+    const outside = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setShowDropdown(false) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setShowDropdown(false) }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+  }, [showDropdown])
 
   const handleLogout = async () => {
     if (loggingOut) return
@@ -58,7 +69,7 @@ export default function DashboardHeader({ user, onMenuClick }: DashboardHeaderPr
           View Site
         </Link>
 
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
           <button type="button" onClick={() => setShowDropdown(current => !current)} aria-label="Open account menu" aria-expanded={showDropdown} className="flex items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-2.5 sm:pl-2 sm:pr-3">
             {user?.avatar_url ? <Image src={user.avatar_url} alt={user.full_name || ''} width={32} height={32} className="h-8 w-8 rounded-full object-cover" /> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-xs font-bold text-white">{getInitials(user?.full_name || user?.email || 'A')}</div>}
             <div className="hidden text-left sm:block"><p className="text-sm font-semibold leading-tight text-gray-900">{user?.full_name || 'Account'}</p><p className="text-xs capitalize text-gray-500">{user?.role}</p></div>

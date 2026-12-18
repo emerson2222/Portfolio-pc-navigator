@@ -1,8 +1,9 @@
 'use client'
 
+import ActionMenu from '@/components/shared/ActionMenu'
 import { useState } from 'react'
 import Link from '@/components/shared/PortfolioLink'
-import { Globe, PenTool, Smartphone, Camera, Monitor, Network, Star, Edit, Trash2, Eye, MoreVertical, ToggleLeft, ToggleRight, Loader2 } from 'lucide-react'
+import { Globe, PenTool, Smartphone, Camera, Monitor, Network, Star, Edit, Trash2, Eye, ToggleLeft, ToggleRight, Loader2 } from 'lucide-react'
 import { deleteService, updateService } from '@/lib/actions/services'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { toast } from 'sonner'
@@ -14,7 +15,6 @@ interface ServicesListProps { services: Service[]; categories: Category[] }
 
 export default function ServicesList({ services: initialServices, categories }: ServicesListProps) {
   const [services, setServices] = useState(initialServices)
-  const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [toggling, setToggling] = useState<string | null>(null)
 
@@ -64,12 +64,7 @@ export default function ServicesList({ services: initialServices, categories }: 
                     {service.category && <p className="text-xs text-gray-400">{service.category.name}</p>}
                   </div>
                 </div>
-                <div className="relative">
-                  <button type="button" onClick={() => setOpenMenu(openMenu === service.id ? null : service.id)} aria-label={`Actions for ${service.title}`} aria-expanded={openMenu === service.id} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                    <MoreVertical className="w-4 h-4" />
-                  </button>
-                  {openMenu === service.id && (
-                    <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl border border-gray-100 shadow-xl py-1 z-10">
+                <ActionMenu label={`Actions for ${service.title}`}>
                       <Link href={`/services/${service.slug}`} target="_blank" className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                         <Eye className="w-4 h-4 text-gray-400" /> View
                       </Link>
@@ -84,9 +79,7 @@ export default function ServicesList({ services: initialServices, categories }: 
                       <button type="button" onClick={() => handleDelete(service.id)} disabled={deleting === service.id} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60">
                         {deleting === service.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {deleting === service.id ? 'Deleting...' : 'Delete'}
                       </button>
-                    </div>
-                  )}
-                </div>
+                    </ActionMenu>
               </div>
 
               <p className="text-gray-500 text-xs leading-relaxed mb-4 line-clamp-2">{service.short_description}</p>

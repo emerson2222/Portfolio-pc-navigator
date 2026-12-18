@@ -1,9 +1,10 @@
 'use client'
 
+import ActionMenu from '@/components/shared/ActionMenu'
 import { useState } from 'react'
 import Link from '@/components/shared/PortfolioLink'
 import Image from 'next/image'
-import { Edit, Trash2, Eye, MoreVertical, Clock, Calendar, Loader2 } from 'lucide-react'
+import { Edit, Trash2, Eye, Clock, Calendar, Loader2 } from 'lucide-react'
 import { deleteBlogPost } from '@/lib/actions/index'
 import RouteLoadingLink from '@/components/shared/RouteLoadingLink'
 import { toast } from 'sonner'
@@ -20,7 +21,6 @@ interface BlogAdminProps { posts: BlogPost[]; total: number; page: number }
 
 export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdminProps) {
   const [posts, setPosts] = useState(initialPosts)
-  const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
 
   async function handleDelete(id: string) {
@@ -79,12 +79,7 @@ export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdmi
                     <span className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${STATUS_COLORS[post.status]}`}>
                       {post.status}
                     </span>
-                    <div className="relative">
-                      <button type="button" onClick={() => setOpenMenu(openMenu === post.id ? null : post.id)} aria-label={`Actions for ${post.title}`} aria-expanded={openMenu === post.id} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-                      {openMenu === post.id && (
-                        <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl border border-gray-100 shadow-xl py-1 z-10">
+                    <ActionMenu label={`Actions for ${post.title}`}>
                           {post.status === 'published' && (
                             <Link href={`/blog/${post.slug}`} target="_blank" className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                               <Eye className="w-4 h-4 text-gray-400" /> View
@@ -97,9 +92,7 @@ export default function BlogAdmin({ posts: initialPosts, total, page }: BlogAdmi
                           <button type="button" onClick={() => handleDelete(post.id)} disabled={deleting === post.id} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60">
                             {deleting === post.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {deleting === post.id ? 'Deleting...' : 'Delete'}
                           </button>
-                        </div>
-                      )}
-                    </div>
+                        </ActionMenu>
                   </div>
                 </div>
               </div>
