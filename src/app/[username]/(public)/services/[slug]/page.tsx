@@ -10,7 +10,6 @@ import { formatCurrency } from '@/lib/utils'
 
 const ICON_MAP: Record<string, any> = { globe: Globe, 'pen-tool': PenTool, smartphone: Smartphone, camera: Camera, monitor: Monitor, network: Network, star: Star }
 
-export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string; slug: string }> }): Promise<Metadata> {
   const { slug } = await params

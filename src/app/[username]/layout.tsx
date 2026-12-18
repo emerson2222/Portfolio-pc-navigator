@@ -2,7 +2,20 @@ import type { Metadata } from 'next'
 import Script from 'next/script'
 import { PortfolioProvider } from '@/components/shared/PortfolioContext'
 import { getSiteProfile, requirePortfolio } from '@/lib/portfolio/server'
+import { createPublicClient } from '@/lib/supabase/public'
 import { ROOT_USERNAME } from '@/lib/portfolio/paths'
+
+// Public pages are built once, then served from cache and refreshed at most once a minute.
+export const revalidate = 60
+export const dynamicParams = true
+export async function generateStaticParams() {
+  try {
+    const { data } = await createPublicClient().rpc('list_portfolios')
+    return ((data ?? []) as { username: string }[]).map(p => ({ username: p.username }))
+  } catch {
+    return [] // pages are then built on the first visit instead
+  }
+}
 
 type Props = { children: React.ReactNode; params: Promise<{ username: string }> }
 

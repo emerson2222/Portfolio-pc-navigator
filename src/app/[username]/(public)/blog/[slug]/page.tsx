@@ -8,7 +8,6 @@ import { formatDate } from '@/lib/utils'
 import { safeHtml } from '@/lib/portfolio/html'
 import { Clock, Calendar, ArrowLeft, Tag } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string; slug: string }> }): Promise<Metadata> {
   const { slug } = await params

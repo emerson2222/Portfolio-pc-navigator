@@ -9,7 +9,6 @@ import { formatDate } from '@/lib/utils'
 import { Calendar, MapPin, User, Globe, Github, ArrowLeft, Tag } from 'lucide-react'
 import ProjectGallery from '@/components/public/ProjectGallery'
 
-export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string; slug: string }> }): Promise<Metadata> {
   const { slug } = await params
