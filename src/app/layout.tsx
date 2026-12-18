@@ -1,7 +1,9 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Toaster } from 'sonner'
 import { Analytics } from "@vercel/analytics/next"
 import './globals.css'
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1 }
 
 export const metadata: Metadata = {
   title: { default: 'PC Navigator - Technology Solutions & Creative Services', template: '%s | PC Navigator' },
