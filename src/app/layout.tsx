@@ -6,7 +6,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: { default: 'PC Navigator - Technology Solutions & Creative Services', template: '%s | PC Navigator' },
   description: 'Professional technology solutions for businesses and individuals including web development, CCTV, networking, logo design and more.',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://www.pc-navigator.tech'),
   openGraph: {
     type: 'website',
     locale: 'en_US',

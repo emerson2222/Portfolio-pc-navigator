@@ -6,7 +6,7 @@ export const revalidate = 3600
 const SECTIONS = ['', '/about', '/services', '/portfolio', '/gallery', '/activities', '/blog', '/contact']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://pc-navigator.vercel.app'
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.pc-navigator.tech'
   const supabase = createPublicClient()
 
   const [portfolios, projects, services, posts] = await Promise.all([

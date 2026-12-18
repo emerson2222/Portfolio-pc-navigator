@@ -43,7 +43,12 @@ export default function LoginPage() {
         : { data: null }
       toast.success('Welcome back!')
       // Full page load straight to the user's own dashboard: no intermediate redirects or stale client cache.
-      window.location.assign(profile?.status === 'approved' ? `/${profile.username}/dashboard` : '/auth/pending')
+      if (profile?.status !== 'approved') { window.location.assign('/auth/pending'); return }
+      const home = `/${profile.username}/dashboard`
+      const next = new URLSearchParams(window.location.search).get('next') || ''
+      // only return to the user's own dashboard pages (never an external or another user's address)
+      const safe = next.startsWith(home) && !next.startsWith('//') && !next.includes('\\') && (next === home || /^[/?#]/.test(next.slice(home.length)))
+      window.location.assign(safe ? next : home)
       return
     } catch (err: any) {
       toast.error(err.message || 'Login failed')

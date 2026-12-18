@@ -8,7 +8,9 @@ export async function updateSession(request: NextRequest) {
 
   const go = (path: string, status = 307) => {
     const url = request.nextUrl.clone()
-    url.pathname = path
+    const [pathPart, query = ''] = path.split('?')
+    url.pathname = pathPart
+    url.search = query ? `?${query}` : ''
     return NextResponse.redirect(url, status)
   }
 
@@ -48,7 +50,11 @@ export async function updateSession(request: NextRequest) {
   }
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return isDashboard ? redirectTo('/auth/login') : response
+  if (!user) {
+    if (!isDashboard) return response
+    // remember where they were going, so login can bring them back
+    return redirectTo(`/auth/login?next=${encodeURIComponent(pathname + request.nextUrl.search)}`)
+  }
 
   const { data: profile } = await supabase.from('profiles').select('username, status').eq('id', user.id).single()
   if (!profile || profile.status !== 'approved') {
