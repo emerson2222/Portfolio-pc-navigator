@@ -33,5 +33,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   )
 
-  return [...pages, ...details]
+  return [{ url: baseUrl, changeFrequency: 'daily' as const, priority: 1 }, ...pages, ...details]
 }

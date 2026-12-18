@@ -14,8 +14,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url, status)
   }
 
-  // permanent redirect, so search engines index one address for the root portfolio
-  if (!first) return go(`/${ROOT_USERNAME}`, 308)
+  // the platform home page is served as it is
+  if (!first) return NextResponse.next()
   if (PUBLIC_SECTIONS.includes(first)) return go(`/${ROOT_USERNAME}${pathname}`, 308)
 
   // email links and password reset must work whether or not someone is signed in

@@ -51,3 +51,11 @@ export async function pageMetadata(
     openGraph: { type: 'website', title, description, url, siteName: site.siteName, images: [image] },
   }
 }
+
+/** Per-portfolio branding: accent colour and the owner's own Google Analytics id. */
+export const getBranding = cache(async (ownerId: string) => {
+  const { data } = await createPublicClient().from('settings').select('key, value').eq('owner_id', ownerId)
+    .in('key', ['primary_color', 'google_analytics_id'])
+  const settings = Object.fromEntries((data ?? []).map(row => [row.key, row.value])) as Record<string, string>
+  return { accent: settings.primary_color || null, analyticsId: (settings.google_analytics_id || '').trim() || null }
+})

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
 import { PortfolioProvider } from '@/components/shared/PortfolioContext'
-import { getSiteProfile, requirePortfolio } from '@/lib/portfolio/server'
+import { getBranding, getSiteProfile, requirePortfolio } from '@/lib/portfolio/server'
 import { createPublicClient } from '@/lib/supabase/public'
 import { ROOT_USERNAME } from '@/lib/portfolio/paths'
+import { GA_PATTERN, accentStyle } from '@/lib/portfolio/theme'
 
 // Public pages are built once, then served from cache and refreshed at most once a minute.
 export const revalidate = 60
@@ -27,15 +28,17 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 
 export default async function PortfolioLayout({ children, params }: Props) {
   const portfolio = await requirePortfolio(params)
+  const { accent, analyticsId } = await getBranding(portfolio.id)
+  // each portfolio uses its own Google Analytics id; the root portfolio keeps the original one
+  const gaId = analyticsId && GA_PATTERN.test(analyticsId) ? analyticsId : portfolio.username === ROOT_USERNAME ? 'G-YMK7RYXQWP' : null
   return (
     <PortfolioProvider portfolio={portfolio}>
-      {children}
-      {/* This Google Analytics property belongs to the root portfolio only. */}
-      {portfolio.username === ROOT_USERNAME && (
+      <div className="contents" style={accentStyle(accent)}>{children}</div>
+      {gaId && (
         <>
-          <Script src="https://www.googletagmanager.com/gtag/js?id=G-YMK7RYXQWP" strategy="afterInteractive" />
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
           <Script id="gtag" strategy="afterInteractive">
-            {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-YMK7RYXQWP');`}
+            {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaId}');`}
           </Script>
         </>
       )}

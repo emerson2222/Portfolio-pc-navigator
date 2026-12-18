@@ -36,6 +36,8 @@ export default function SignUpPage() {
       }
       const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name, username } } })
       if (error) throw error
+      // tell the super admin (fire and forget)
+      fetch('/api/notify-signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => {})
       router.push('/auth/pending')
     } catch (err: any) {
       toast.error(err.message || 'Sign up failed')

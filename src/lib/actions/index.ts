@@ -212,7 +212,10 @@ export async function submitContactForm(ownerId: string, formData: {
   subject?: string
   message: string
   service_interest?: string
+  website?: string
 }) {
+  // hidden field that only bots fill in: pretend it worked and drop the message
+  if (formData.website) return { success: true }
   const parsed = contactSchema.safeParse(formData)
   if (!parsed.success) throw new Error('Please check the contact form fields and try again.')
   const supabase = await createClient()

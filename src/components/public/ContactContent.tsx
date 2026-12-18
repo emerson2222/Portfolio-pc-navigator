@@ -20,6 +20,7 @@ const schema = z.object({
   phone: z.string().optional(),
   subject: z.string().optional(),
   service_interest: z.string().optional(),
+  website: z.string().optional(),
   message: z.string().min(10, 'Message must be at least 10 characters'),
 })
 
@@ -45,7 +46,7 @@ export default function ContactContent({ settings, socialLinks, faqs }: ContactC
       toast.success('Message sent! I\'ll get back to you soon. 🎉')
       reset()
     } catch {
-      toast.error('Failed to send message. Please try again.')
+      toast.error('Could not send your message. If you sent several already, please wait a little and try again.')
     } finally {
       setSending(false)
     }
@@ -131,6 +132,10 @@ export default function ContactContent({ settings, socialLinks, faqs }: ContactC
           <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
             <h2 className="font-semibold text-gray-900 mb-6">Send a Message</h2>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+              {/* spam trap: real visitors never see or fill this */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label>Website<input type="text" tabIndex={-1} autoComplete="off" {...register('website')} /></label>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Your Name *</label>
