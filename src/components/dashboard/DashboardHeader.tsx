@@ -26,8 +26,8 @@ export default function DashboardHeader({ user, onMenuClick }: DashboardHeaderPr
     try {
       const supabase = createClient()
       await supabase.auth.signOut()
-      router.push('/auth/login')
-    } finally {
+      window.location.assign('/auth/login')
+    } catch {
       setLoggingOut(false)
     }
   }

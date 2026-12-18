@@ -81,14 +81,11 @@ export default function Navbar({ settings, navigation }: NavbarProps) {
             <Link
               href="/auth/signup"
               className="hidden md:flex items-center gap-2 whitespace-nowrap rounded-xl border border-blue-200 p-2.5 text-blue-700 transition-colors hover:bg-blue-50 xl:px-4 xl:py-1.5"
-              aria-label="Create your portfolio or sign in"
-              title="Create your portfolio or sign in"
+              aria-label="Create Portfolio"
+              title="Create Portfolio"
             >
               <UserPlus className="w-4 h-4" />
-              <span className="hidden xl:flex flex-col leading-tight">
-                <span className="text-sm font-semibold">Create Portfolio</span>
-                <span className="text-[11px] text-gray-500">or sign in</span>
-              </span>
+              <span className="hidden xl:inline text-sm font-semibold">Create Portfolio</span>
             </Link>
 
             {/* Mobile menu toggle */}
@@ -139,7 +136,7 @@ export default function Navbar({ settings, navigation }: NavbarProps) {
                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-blue-200 text-blue-700 text-sm font-semibold mt-2"
               >
                 <UserPlus className="w-4 h-4" />
-                Create Portfolio or sign in
+                Create Portfolio
               </Link>
             </nav>
           </motion.div>

@@ -37,8 +37,14 @@ export default function LoginPage() {
       const supabase = createClient()
       const { error } = await supabase.auth.signInWithPassword({ email: data.email, password: data.password })
       if (error) throw error
+      const { data: { user } } = await supabase.auth.getUser()
+      const { data: profile } = user
+        ? await supabase.from('profiles').select('username, status').eq('id', user.id).single()
+        : { data: null }
       toast.success('Welcome back!')
-      router.push('/dashboard')
+      // Full page load straight to the user's own dashboard: no intermediate redirects or stale client cache.
+      window.location.assign(profile?.status === 'approved' ? `/${profile.username}/dashboard` : '/auth/pending')
+      return
     } catch (err: any) {
       toast.error(err.message || 'Login failed')
     } finally {
